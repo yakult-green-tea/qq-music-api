@@ -15,7 +15,11 @@
 | `src/serverless/` | 组装 Web 请求入口，提供 fetch 传输、sealed 会话和二维码状态转接 |
 | `src/routes/manifest.ts` | 记录路由名称、方法、路径、handler、密钥要求及 Explorer 分类 |
 | `src/routes/operations/` | 共用 handler：读取参数、调用业务、交出响应结果 |
-| `src/services/` | 登录、会话、曲库、推荐、播放和写入等业务处理 |
+| `src/services/` | 登录、会话、曲库、推荐、播放和写入等业务处理，按领域分文件夹 |
+| `src/services/auth/` | 扫码登录、会话、凭证和设备标识；登录服务也从这里调用 `playback/` 和 `library/` |
+| `src/services/playback/` | 取播放链接：普通、试听和加密三种取法，备用取法，以及选择 CDN |
+| `src/services/library/` | 登录后读取个人资料、歌单和收藏，以及读取时用到的凭证检查和刷新 |
+| `src/services/shared/` | 各领域共用的函数：带会话的 musicu 请求，把结果和错误转成新接口的回应 |
 | `src/protocol/` | 上游请求封装、响应校验、业务码登记、错误分类、播放提示规则，以及 HTTP 传输接口、超时和限流；送给上游的三种客户端身份（`clientProfiles.ts`）、播放文件名规则（`playbackFiles.ts`）和几种取播放链接办法的说明（`playbackSource.ts`）也在这里 |
 | `src/transport/` | 按协议层定义的传输接口提供 fetch 实现，以及两种 HTTP 客户端共用的 Cookie jar 和转址规则 |
 | `src/config/apiExplorer.ts`、`public/explorer/` | Explorer 元数据及调试页面 |

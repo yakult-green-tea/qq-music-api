@@ -26,7 +26,12 @@ src/
 ├── middlewares/     # Koa 中间件
 ├── node/            # 只有 Node 用的：嵌入入口、Koa 应用组装与路由表、axios 版旧曲库传输、启动用的小工具
 ├── routes/          # 路由与共用 operation handler
-├── services/        # 登录、音乐库和其他业务逻辑
+├── services/        # 业务逻辑，按领域分文件夹
+│   ├── auth/        # 扫码登录、会话、凭证和设备标识
+│   ├── playback/    # 取播放链接
+│   ├── library/     # 登录后读取个人资料、歌单和收藏
+│   ├── shared/      # 各领域共用的函数
+│   └── ...          # 推荐、搜索、歌曲、用户等其他领域
 ├── protocol/        # 上游协议、错误分类，以及 HTTP 传输接口、超时和限流
 ├── transport/       # fetch 传输与登录用的 Cookie jar
 ├── serverless/      # Web Request / Response 入口
