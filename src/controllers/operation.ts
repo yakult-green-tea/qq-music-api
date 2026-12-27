@@ -1,6 +1,7 @@
 import type { Context } from 'koa';
 import type { OperationHandler, OperationRequest } from '../routes/operations/types';
 import { AUTH_HEADER_NAME, tokenFromCookieString } from '../routes/sessionToken';
+import type { QrLoginService } from '../services/auth/qrLogin';
 import qrLoginService from '../services/auth/qrLogin.node';
 import { getAuthToken } from './login';
 
@@ -15,7 +16,9 @@ const firstOf = (value: string | string[] | undefined): string | undefined =>
 export const operationRequestOf = (ctx: Context, signal?: AbortSignal): OperationRequest => ({
   runtime: 'node',
   signal,
-  unverifiedWritesEnabled: process.env.QQ_UNVERIFIED_WRITES_ENABLED === '1',
+  // 建应用时没指定就每次请求现读环境变量，和原来一样。
+  unverifiedWritesEnabled:
+    ctx.unverifiedWritesEnabled ?? process.env.QQ_UNVERIFIED_WRITES_ENABLED === '1',
   method: ctx.method,
   body: async () => (ctx.request as { body?: unknown }).body,
   get contentType() {
@@ -36,7 +39,8 @@ export const operationRequestOf = (ctx: Context, signal?: AbortSignal): Operatio
   get fetchSite() {
     return ctx.get('sec-fetch-site') || undefined;
   },
-  service: async () => qrLoginService,
+  // 应用自带登录服务；路由直接挂在别的 Koa 应用上时，用全局那一个。
+  service: async () => (ctx.qqLoginService as QrLoginService | undefined) ?? qrLoginService,
 });
 
 export const operationController =
