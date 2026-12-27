@@ -1458,8 +1458,8 @@ import { startQQMusicApi } from '@yakult-green-tea/qq-music-api/node';
 const api = await startQQMusicApi({
   deviceStatePath: '/path/to/qq-device.json',
   sessionRepository, // 自己实现的加密仓库
-  onLoginFailure: ({ kind, stage, error }) => {
-    console.warn('QQ 登录失败', kind, stage, error instanceof Error ? error.message : '');
+  onLoginFailure: ({ kind, stage }) => {
+    console.warn('QQ 登录失败', kind, stage);
   },
 });
 
@@ -1479,11 +1479,14 @@ await api.close();
 | `onLoginFailure` | 无 | 登录失败时收到阶段和原始错误，用来写诊断 |
 | `onAuthEvent` | 无 | 收到 `qq-auth.*` 日志事件，不受 `LOG_LEVEL` 影响 |
 
-返回 `{ port, server, close() }`。`close()` 停止监听、断开现有连接、收掉没完成的扫码，已经保存的登录不受影响；可以重复调用。
+返回 `{ port, server, close() }`。`close()` 停止监听、断开现有连接并停止扫码；已确认但尚未领取的登录会撤销，已经交付的登录仍有效。关闭后旧实例不再写入会话仓库，不必等正在进行的续期结束；可以重复调用。
 
 需要注意：
 
 - 其他环境变量（播放提示、取链备援、微信轮询时间、`LOG_LEVEL`）照旧生效。
+- 多个实例不能共用同一个会话仓库，也不能共用同一个会话文件；程序只能检查同一个仓库对象，无法识别不同对象指向同一文件。
+- 多开时每个实例都要单独指定 `deviceStatePath`；不指定时会使用同一个默认设备文件。
+- 浏览器的 Cookie 不区分端口。同一浏览器连接同一主机的多个实例时，登录 Cookie 会互相覆盖，请自行携带 token。
 - `onLoginFailure` 的 `error` 可能带着请求头和 Cookie，只挑需要的字段记录，不要整个保存或发出去。
 - 同一进程的多个实例共用日志，`onAuthEvent` 会收到彼此的事件。
 - 同一进程不要再混用 `./serverless`：两者共用旧曲库接口的传输设置，后用的会影响先用的。

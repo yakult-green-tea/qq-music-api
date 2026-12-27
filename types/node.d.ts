@@ -49,7 +49,7 @@ export interface QQMusicApiInstance {
   /** 实际监听的端口。 */
   readonly port: number;
   readonly server: Server;
-  /** 停止监听，断开现有连接，收掉没完成的扫码。可以重复调用。 */
+  /** 停止监听、断开连接并停止扫码；撤销已确认但未领取的登录，不再写会话仓库。可以重复调用。 */
   close(): Promise<void>;
 }
 
