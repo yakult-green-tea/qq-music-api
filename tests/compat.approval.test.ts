@@ -148,4 +148,51 @@ describe('compat approval boundaries', () => {
       }),
     ).toBeDefined();
   });
+  describe('legacy upstream HTTP failure', () => {
+    const approval = build('legacy-upstream-status');
+    const request = { ...testCase, runtime: 'serverless', scenario: 'http500' };
+    const baseline = { status: 200, upstream: [{ url: 'https://fixture.invalid' }] };
+    const current = {
+      status: 500,
+      upstream: [{ url: 'https://fixture.invalid' }],
+      body: { error: 'Upstream request failed (HTTP 500)' },
+    };
+
+    it('accepts the two fixed error shapes without upstream content', () => {
+      expect(approval(request, baseline, current)).toBeDefined();
+      expect(
+        approval(request, baseline, {
+          ...current,
+          body: {
+            error: { message: 'Upstream request failed (HTTP 500)', name: 'Error', status: 500 },
+          },
+        }),
+      ).toBeDefined();
+    });
+
+    it('rejects different runtime, scenario, status, or upstream request', () => {
+      expect(approval({ ...request, runtime: 'node' }, baseline, current)).toBeUndefined();
+      expect(approval({ ...request, scenario: 'business' }, baseline, current)).toBeUndefined();
+      expect(approval(request, { ...baseline, status: 201 }, current)).toBeUndefined();
+      expect(approval(request, baseline, { ...current, status: 502 })).toBeUndefined();
+      expect(
+        approval(request, baseline, { ...current, upstream: [{ url: 'https://other.invalid' }] }),
+      ).toBeUndefined();
+      expect(
+        approval(request, { ...baseline, upstream: [] }, { ...current, upstream: [] }),
+      ).toBeUndefined();
+    });
+
+    it('rejects any response containing upstream content or extra fields', () => {
+      expect(
+        approval(request, baseline, { ...current, body: { error: 'fixture-upstream-failure' } }),
+      ).toBeUndefined();
+      expect(
+        approval(request, baseline, {
+          ...current,
+          body: { ...current.body, response: 'fixture-upstream-failure' },
+        }),
+      ).toBeUndefined();
+    });
+  });
 });

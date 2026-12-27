@@ -73,6 +73,14 @@ const approvalOf = (testCase, before, after, approved, baselineVersion) =>
       (!entry.runtime || entry.runtime === testCase.runtime) &&
       (entry.session === undefined || entry.session === testCase.session) &&
       (!entry.difference || (entry.difference === 'play-source-field' && onlyPlaySourceAdded(before, after)) ||
+        (entry.difference === 'legacy-upstream-status' &&
+          testCase.path === entry.path && testCase.method === 'GET' &&
+          testCase.runtime === 'serverless' && testCase.scenario === 'http500' &&
+          before?.status === 200 && after?.status === 500 &&
+          Array.isArray(before.upstream) && before.upstream.length > 0 &&
+          JSON.stringify(before.upstream) === JSON.stringify(after.upstream) &&
+          (JSON.stringify(after.body) === JSON.stringify({ error: 'Upstream request failed (HTTP 500)' }) ||
+            JSON.stringify(after.body) === JSON.stringify({ error: { message: 'Upstream request failed (HTTP 500)', name: 'Error', status: 500 } }))) ||
         (entry.difference === 'encrypted-playback-added' &&
           testCase.path === entry.path && testCase.method === 'GET' &&
           before?.status === (testCase.runtime === 'node' ? 404 : 501) &&

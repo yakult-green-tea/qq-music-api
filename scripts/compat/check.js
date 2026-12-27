@@ -134,20 +134,25 @@ for (const endpoint of ordered) {
 for (const [index, testCase] of cases.entries()) testCase.id = `${index}`;
 
 fs.mkdirSync(compatDir, { recursive: true });
-const casesFile = path.join(compatDir, 'cases.json');
-fs.writeFileSync(casesFile, JSON.stringify(cases));
-
-const run = (label, root) => {
-  const output = path.join(compatDir, `result-${label}.json`);
+const runRuntime = (label, root, runtime, runtimeCases) => {
+  const casesFile = path.join(compatDir, `cases-${runtime}.json`);
+  const output = path.join(compatDir, `result-${label}-${runtime}.json`);
+  fs.writeFileSync(casesFile, JSON.stringify(runtimeCases));
   const child = spawnSync(process.execPath, [path.join(__dirname, 'runner.js'), root, casesFile, output], {
     cwd: repo,
     encoding: 'utf8',
     env: { ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'silent', QQ_AUTH_STATE_PATH: 'memory', QQ_DISABLE_UPDATE_CHECK: 'true' },
     maxBuffer: 64 * 1024 * 1024,
   });
-  if (child.status !== 0) fail(`${label} 跑失败：\n${child.stderr}`);
+  if (child.status !== 0) fail(`${label} ${runtime} 跑失败：\n${child.stderr}`);
   return JSON.parse(fs.readFileSync(output, 'utf8'));
 };
+
+// Node 与 Serverless 的 transport 注册在模块级，必须分进程执行，避免互相覆盖。
+const run = (label, root) => Object.assign({}, ...['node', 'serverless'].map((runtime) => {
+  const runtimeCases = cases.filter((testCase) => testCase.runtime === runtime);
+  return runtimeCases.length ? runRuntime(label, root, runtime, runtimeCases) : {};
+}));
 
 const started = Date.now();
 const baseline = run(`v${baselineVersion}`, baselineRoot);
