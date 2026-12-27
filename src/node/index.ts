@@ -41,7 +41,8 @@ const watchAuthEvents = (onAuthEvent: StartQQMusicApiOptions['onAuthEvent']): ((
   onAuthEvent
     ? addLogSink((level, [event, details]) => {
         if (level === 'debug' || typeof event !== 'string' || !event.startsWith('qq-auth.')) return;
-        onAuthEvent({ level, event, ...(details === undefined ? {} : { details }) });
+        const result = onAuthEvent({ level, event, ...(details === undefined ? {} : { details }) });
+        void Promise.resolve(result).catch(() => undefined);
       })
     : () => undefined;
 

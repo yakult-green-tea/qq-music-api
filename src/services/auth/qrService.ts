@@ -329,7 +329,8 @@ export class QrLoginServiceImpl implements QrLoginService {
 
   private reportFailure(failure: LoginFailureReport): void {
     try {
-      this.onLoginFailure?.(failure);
+      const result = this.onLoginFailure?.(failure);
+      void Promise.resolve(result).catch(() => undefined);
     } catch {
       // 宿主的诊断出错不影响登录。
     }
