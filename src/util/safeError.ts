@@ -200,6 +200,7 @@ const KNOWN_REASONS = new Set([
   'QQ auth redirect limit exceeded',
   'QQ auth request rejected a redirect',
   'QR login is temporarily backed off',
+  'QR login service is closed',
   'QR session cannot create another code',
   'QR session has no upstream QR after createQr()',
   'QR session not found or expired',

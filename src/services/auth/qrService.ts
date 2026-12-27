@@ -141,6 +141,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   private readonly sessionResolver: SessionResolver;
   private readonly deviceStore: DeviceContextStore;
   private creatingSession = false;
+  private closed = false;
   private nextQrAllowedAt = 0;
   private lastQrFailure?: QrFailureDetails;
 
@@ -475,6 +476,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       this.discardUndelivered(session, token, 'canceled');
       return;
     }
+    this.sessionResolver.acknowledgeIssue?.(token);
     session.authToken = token;
     session.failureStage = undefined;
     session.failureReason = undefined;
@@ -582,6 +584,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   public async createSession(
     channel: QrLoginChannel | LegacyQrLoginChannel = DEFAULT_LOGIN_CHANNEL,
   ): Promise<string> {
+    if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
     // Normalizing here rather than deeper in is what keeps the legacy alias a boundary concern:
     // every field, log and comparison below this line only ever sees a canonical channel.
     const loginChannel = normalizeLoginChannel(channel);
@@ -621,8 +624,10 @@ export class QrLoginServiceImpl implements QrLoginService {
     try {
       const device = this.deviceStore.get();
       if (await ensureQimei(this.http, device, this.now())) this.deviceStore.persist();
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
       stage = 'session-bootstrap';
       await refreshAndroidSession(this.http, device);
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
       this.deviceStore.persist();
       const key = this.random(24).toString('hex');
       this.qrSessionStore.set({
@@ -635,6 +640,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       logger.info('qq-auth.qr-session-created', { loginChannel });
       return key;
     } catch (error) {
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
       throw this.failBootstrap(error, stage);
     } finally {
       this.creatingSession = false;
@@ -660,10 +666,16 @@ export class QrLoginServiceImpl implements QrLoginService {
   }
 
   public closeQrSessions(): void {
+    this.closed = true;
     for (const session of this.qrSessionStore.values()) {
-      if (session.state === 'confirmed') this.dropSession(session);
-      else this.cancelSession(session.key);
+      if (session.state === 'confirmed') {
+        const claim = this.claims.get(session.key);
+        if (claim && !claim.delivered)
+          this.discardUndelivered(session, session.authToken, 'canceled');
+        this.dropSession(session);
+      } else this.cancelSession(session.key);
     }
+    this.sessionResolver.close?.();
   }
 
   private sessionHttp(session: QrSessionRecord): AuthHttpClient {
@@ -682,6 +694,7 @@ export class QrLoginServiceImpl implements QrLoginService {
     let stage: QrFailureStage = 'qr-create';
     try {
       const qr = await runtime.driver.createQr(session);
+      if (this.qrSessionStore.get(key) !== session) return qr.imageUrl;
       session.identifier = qr.identifier;
       if (isMqttLoginChannel(session.channel)) session.qrcodeId = qr.identifier;
       session.imageUrl = qr.imageUrl;

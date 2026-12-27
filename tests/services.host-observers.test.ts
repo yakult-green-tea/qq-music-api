@@ -139,6 +139,64 @@ describe('旁听日志', () => {
 });
 
 describe('关闭实例时收掉扫码', () => {
+  it('关闭后拒绝新扫码且不报告失败', async () => {
+    const failure = jest.fn();
+    const { service } = setup(failure);
+    service.closeQrSessions();
+    await expect(service.createSession('qq')).rejects.toThrow();
+    expect(failure).not.toHaveBeenCalled();
+  });
+
+  it('创建会话途中关闭，不留下 key 或记作失败', async () => {
+    const failure = jest.fn();
+    const { service } = setup(failure);
+    const http = (service as any).http as AuthHttpClient;
+    const original = jest.mocked(http.post).getMockImplementation()!;
+    let release!: () => void;
+    let entered!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      entered = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    jest.spyOn(http, 'post').mockImplementation(async (...args) => {
+      entered();
+      await gate;
+      return original(...args);
+    });
+    const creating = service.createSession('qq');
+    await waiting;
+    service.closeQrSessions();
+    release();
+    await expect(creating).rejects.toThrow();
+    expect((service as any).qrSessionStore.values()).toEqual([]);
+    expect(failure).not.toHaveBeenCalled();
+  });
+
+  it('确认但没有领取的登录在关闭时撤销', async () => {
+    const { service, confirm, release, stored } = setup(undefined);
+    await service.createQr(await service.createSession('qq'));
+    release();
+    confirm();
+    await flush();
+    expect(stored()).toHaveLength(1);
+    service.closeQrSessions();
+    await flush();
+    expect(stored()).toEqual([]);
+  });
+
+  it('确认但没有领取时取消仍可领取', async () => {
+    const { service, confirm, release, stored } = setup(undefined);
+    const key = await service.createSession('qq');
+    await service.createQr(key);
+    release();
+    confirm();
+    await flush();
+    service.cancelSession(key);
+    expect(await service.checkQr(key)).toMatchObject({ code: 803 });
+    expect(stored()).toHaveLength(1);
+  });
   it('等待扫码的：断开监听，二维码失效', async () => {
     const { service, close } = setup(undefined);
     const key = await service.createSession('qq');

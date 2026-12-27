@@ -345,13 +345,30 @@ export const redirectPath = (path: string, reference: string): string => {
   return parts.join('/');
 };
 
-export const connectMqtt = async (connect: MqttConnect, qrcodeId: string) => {
+const LISTENER_CLOSED = Symbol('listener closed');
+
+export const connectMqtt = async (
+  connect: MqttConnect,
+  qrcodeId: string,
+  isClosed: () => boolean = () => false,
+  onSocket: (socket: MqttSocket) => void = () => undefined,
+) => {
   let path = MQTT_INITIAL_PATH;
   for (let redirects = 0; redirects <= 3; redirects += 1) {
+    if (isClosed()) throw LISTENER_CLOSED;
     const { queue, handlers } = createPacketQueue();
     const socket = await connect(`wss://${MQTT_HOST}${path}`, 'mqtt', handlers);
+    if (isClosed()) {
+      socket.close();
+      throw LISTENER_CLOSED;
+    }
+    onSocket(socket);
     socket.send(buildConnectPacket(`${Date.now()}${randomDigits(4)}`, qrcodeId));
     const connack = parseConnack(await queue.next(20000));
+    if (isClosed()) {
+      socket.close();
+      throw LISTENER_CLOSED;
+    }
     const reasonCode = numberOf(connack.reasonCode) ?? -1;
     if (reasonCode === 0) return { socket, queue };
     socket.close();
@@ -415,6 +432,8 @@ export const createMqttListenOver =
   (connect: MqttConnect) =>
   (qrcodeId: string, onEvent: (event: QrEvent) => void, timeoutMs: number): QrEventListener => {
     let activeSocket: MqttSocket | null = null;
+    let closeRequested = false;
+    let closedBeforeConnect = false;
     let readySettled = false;
     let resolveReady: () => void = () => undefined;
     let rejectReady: (error: Error) => void = () => undefined;
@@ -430,7 +449,14 @@ export const createMqttListenOver =
       let ping: ReturnType<typeof setInterval> | null = null;
       let closed = false;
       try {
-        const connection = await connectMqtt(connect, qrcodeId);
+        const connection = await connectMqtt(
+          connect,
+          qrcodeId,
+          () => closeRequested,
+          (current) => {
+            activeSocket = current;
+          },
+        );
         socket = connection.socket;
         activeSocket = socket;
         ping = setInterval(() => {
@@ -449,6 +475,10 @@ export const createMqttListenOver =
         resolveReady();
         await consumeQrEvents(connection.queue, onEvent, timeoutMs);
       } catch (error) {
+        if (closedBeforeConnect) {
+          if (!readySettled) resolveReady();
+          return;
+        }
         if (!readySettled) rejectReady(error instanceof Error ? error : new Error(String(error)));
         throw error;
       } finally {
@@ -458,7 +488,15 @@ export const createMqttListenOver =
       }
     })();
     void done.catch(() => undefined);
-    return { ready, done, close: () => activeSocket?.close() };
+    return {
+      ready,
+      done,
+      close: () => {
+        if (!closeRequested) closedBeforeConnect = activeSocket === null;
+        closeRequested = true;
+        activeSocket?.close();
+      },
+    };
   };
 
 /** The Node flavour: the same listener over a `ws`-shaped constructor. */

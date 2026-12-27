@@ -297,6 +297,8 @@ export interface SessionResolver {
   revoke(token: string): Promise<void>;
   cleanup?(): void;
   useRepository?(repository: AuthSessionRepository): void;
+  acknowledgeIssue?(token: string): void;
+  close?(): void;
   /**
    * Sealed only: renew a nearly expired credential and hand out a new token. `null` means the token
    * does not resolve at all. Stored has no use for it — its silent refresh keeps the same token.
