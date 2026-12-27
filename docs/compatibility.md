@@ -12,6 +12,7 @@
 | 错误正文 | `code`、`kind`、`errorKey`、`upstreamCode` 的字段名与已有含义；可选字段没有值时可以省略 |
 | `./serverless` | `handleRequest(request, env, options)` 的签名、默认导出，以及公开的环境配置和中继类型 |
 | `./mqtt` | `createMqttListenOver` 及公开的连接、套接字和 QR 事件类型 |
+| `./node` | `startQQMusicApi(options)` 的选项、返回的 `{ port, server, close() }`，以及加载时不启动服务；类型以 `types/node.d.ts` 为准 |
 | 根模块 | `server`、`configureAuthSessionRepository`、`default`（Koa 应用）；加载根模块即启动监听的行为保留 |
 | `./package.json` | 供嵌入方定位包根目录的入口 |
 
@@ -26,7 +27,7 @@ HTTP 状态也是接口的一部分：`401` 表示未登录或已确认的凭证
 - `dist/src/services/auth/qrLogin.node.js`：保留 `qrLoginService`，以及 `failSession(session, error, stage)`、`failBootstrap(error, stage)` 的现有调用方式。
 - `dist/src/util/logger.js`：保留同一个 `logger` 对象，以及现有 `qq-auth.*` 事件名和字段。
 
-这些是嵌入兼容路径，不作为通用 SDK 另行保证；保留现有接点，不代表所在模块的所有内部实现都是公开接口。新集成优先使用公开导出。`dist/src/app.js` 作为现有 Node 启动入口也会保留。
+这些是嵌入兼容路径，不作为通用 SDK 另行保证；保留现有接点，不代表所在模块的所有内部实现都是公开接口。新集成请用 `./node`：`onLoginFailure` 和 `onAuthEvent` 提供同样的诊断信息，不必改写内部方法。`dist/src/app.js` 作为现有 Node 启动入口也会保留。
 
 设备身份、设备文件和加密会话的已有格式会保持向后兼容，避免升级让用户被视为新设备或无故退出登录。
 

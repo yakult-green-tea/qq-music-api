@@ -20,11 +20,11 @@ npm start
 
 ```text
 src/
-├── app.ts           # Node / Koa 启动入口
+├── app.ts           # 独立部署用的启动入口，加载即监听
 ├── config/          # 配置与 API Explorer 元数据
 ├── controllers/     # Node HTTP 转接
 ├── middlewares/     # Koa 中间件
-├── node/            # 只有 Node 用的：Koa 路由表、axios 版旧曲库传输、启动用的小工具
+├── node/            # 只有 Node 用的：嵌入入口、Koa 应用组装与路由表、axios 版旧曲库传输、启动用的小工具
 ├── routes/          # 路由与共用 operation handler
 ├── services/        # 登录、音乐库和其他业务逻辑
 ├── protocol/        # 上游协议、错误分类，以及 HTTP 传输接口、超时和限流

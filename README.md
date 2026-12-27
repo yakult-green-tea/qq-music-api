@@ -62,7 +62,7 @@ npm run run:images
 
 ### Electron 与 Serverless
 
-Electron 在主进程加载根模块即可启动服务，导出的 `server` 用于监听启动结果和关闭服务。宿主可以通过 `configureAuthSessionRepository` 注入加密会话仓库，入口说明见[运行时导出](./docs/README.md#运行时导出)。
+Electron 或其他 Node 程序在主进程用 `@yakult-green-tea/qq-music-api/node` 的 `startQQMusicApi()` 启动服务，可以指定端口、设备文件和会话仓库，随时关闭，也能再开。用法见[嵌入 Node 或 Electron](./docs/README.md#嵌入-node-或-electron)。原来加载根模块就启动的方式照旧可用。
 
 Vercel、Cloudflare Workers 等宿主使用 `@yakult-green-tea/qq-music-api/serverless` 的 `handleRequest(request, env, options)`，并由平台传入 `QQ_SESSION_SECRET`。这是可嵌入的请求处理函数，部署入口、跨来源 CORS 和预检由宿主负责。详见 [Serverless 接入](./docs/README.md#serverless-接入)。
 

@@ -49,9 +49,16 @@ flowchart TD
 
 ### Node
 
-`src/app.ts` 在启动时选择旧曲库传输和会话持久化方式，安装正文解析、配置 Cookie、Explorer、静态资源、请求日志、CORS 和响应耗时中间件，然后挂载路由和 `allowedMethods()`。
+`src/node/createApp.ts` 建立 Koa 应用：安装正文解析、配置 Cookie、Explorer、静态资源、请求日志、CORS 和响应耗时中间件，然后挂载路由和 `allowedMethods()`。登录服务由调用方传入，建应用不监听端口。
 
-`src/node/router.ts` 按 manifest 的方法与路径注册 Koa 路由。`src/controllers/index.ts` 为共用路由生成 `operationController(handler)`，外层加 `withControllerLogging`。转接器读取参数、会话 token 和正文，`service()` 提供 Node 登录服务单例，handler 返回后再写回状态、响应头和正文。
+有两个启动方式共用它：
+
+| 入口 | 行为 |
+| --- | --- |
+| `src/app.ts`（根模块） | 加载即监听，端口、会话持久化读环境变量，用全局登录服务 |
+| `src/node/index.ts`（`./node`） | 调用 `startQQMusicApi()` 才监听，端口和存储由选项给，每个实例有自己的登录服务 |
+
+`src/node/router.ts` 按 manifest 的方法与路径注册 Koa 路由。`src/controllers/index.ts` 为共用路由生成 `operationController(handler)`，外层加 `withControllerLogging`。转接器读取参数、会话 token 和正文，`service()` 提供应用自带的登录服务，handler 返回后再写回状态、响应头和正文。
 
 少数路由需要 Node 专用转接：`qrCheck` 在登录成功时设置 Cookie，`logout` 清除 Cookie，`getMusicPlay` 补上匿名播放所需的 Node 配置。这些转接在 `nodeAdapters` 中指定。
 

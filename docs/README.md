@@ -1428,7 +1428,8 @@ Node / Docker / Electron / Serverless
 
 | 目录 | 职责 |
 | --- | --- |
-| `src/app.ts` | Koa 服务启动及路由挂载 |
+| `src/app.ts` | 独立部署的启动入口 |
+| `src/node/` | 嵌入入口、Koa 应用组装及路由挂载 |
 | `src/controllers/` | HTTP 参数和响应处理 |
 | `src/services/` | 音乐业务与上游数据访问 |
 | `src/protocol/` | 协议结构及错误分类 |
@@ -1442,13 +1443,51 @@ Node / Docker / Electron / Serverless
 
 | 包入口 | 用途 |
 | --- | --- |
-| `@yakult-green-tea/qq-music-api` | Node / Electron 的 Koa 服务 |
+| `@yakult-green-tea/qq-music-api/node` | 嵌入 Node / Electron，调用后才启动 |
+| `@yakult-green-tea/qq-music-api` | Koa 服务，加载即启动；独立部署和原有的嵌入方用 |
 | `@yakult-green-tea/qq-music-api/serverless` | 标准 Web 请求处理函数 |
 | `@yakult-green-tea/qq-music-api/mqtt` | MQTT 协议及监听组件 |
 
 Node 主入口载入时会启动服务，并导出 `server` 句柄。同一进程应避免重复载入。
 
-Electron 应在主进程管理会话凭证，渲染进程不应接触 QQ 原始 Cookie 或登录凭证。
+### 嵌入 Node 或 Electron
+
+```js
+import { startQQMusicApi } from '@yakult-green-tea/qq-music-api/node';
+
+const api = await startQQMusicApi({
+  deviceStatePath: '/path/to/qq-device.json',
+  sessionRepository, // 自己实现的加密仓库
+  onLoginFailure: ({ kind, stage, error }) => {
+    console.warn('QQ 登录失败', kind, stage, error instanceof Error ? error.message : '');
+  },
+});
+
+console.log(`http://127.0.0.1:${api.port}`);
+await api.close();
+```
+
+也可以用 `require` 加载。加载这个入口不会启动服务；`startQQMusicApi()` 等端口绑定成功才返回，绑不上就抛错。每次调用都是独立的实例，关掉之后可以再开。
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `port` | `0` | `0` 由系统挑一个空闲端口，实际端口看返回的 `port`；不读 `PORT` |
+| `host` | `127.0.0.1` | 默认只有本机能连；要给局域网用再改 |
+| `deviceStatePath` | 照 `QQ_AUTH_STATE_PATH` | 设备标识文件的路径，`null` 只放内存。请固定一个位置，换了会被当成新设备 |
+| `sessionRepository` | 只放内存 | 保存登录会话：`{ kind, load(), save(sessions) }`，都是同步的。内容含登录凭证，必须加密保存 |
+| `unverifiedWritesEnabled` | `false` | 开放还没验证过的写入接口；不读 `QQ_UNVERIFIED_WRITES_ENABLED` |
+| `onLoginFailure` | 无 | 登录失败时收到阶段和原始错误，用来写诊断 |
+| `onAuthEvent` | 无 | 收到 `qq-auth.*` 日志事件，不受 `LOG_LEVEL` 影响 |
+
+返回 `{ port, server, close() }`。`close()` 停止监听、断开现有连接、收掉没完成的扫码，已经保存的登录不受影响；可以重复调用。
+
+需要注意：
+
+- 其他环境变量（播放提示、取链备援、微信轮询时间、`LOG_LEVEL`）照旧生效。
+- `onLoginFailure` 的 `error` 可能带着请求头和 Cookie，只挑需要的字段记录，不要整个保存或发出去。
+- 同一进程的多个实例共用日志，`onAuthEvent` 会收到彼此的事件。
+- 同一进程不要再混用 `./serverless`：两者共用旧曲库接口的传输设置，后用的会影响先用的。
+- Electron 应在主进程管理会话凭证，渲染进程不应接触 QQ 原始 Cookie 或登录凭证。
 
 ### 开发命令
 
