@@ -35,6 +35,8 @@ export interface QQMusicApiInstance {
   close(): Promise<void>;
 }
 
+const activeRepositories = new WeakSet<AuthSessionRepository>();
+
 const watchAuthEvents = (onAuthEvent: StartQQMusicApiOptions['onAuthEvent']): (() => void) =>
   onAuthEvent
     ? addLogSink((level, [event, details]) => {
@@ -46,10 +48,15 @@ const watchAuthEvents = (onAuthEvent: StartQQMusicApiOptions['onAuthEvent']): ((
 export const startQQMusicApi = async (
   options: StartQQMusicApiOptions = {},
 ): Promise<QQMusicApiInstance> => {
-  setLegacyHttpTransport(createAxiosLegacyTransport());
-  // 先旁听再建登录服务：读取已保存的会话时发生的事也要让宿主知道。
-  const stopWatching = watchAuthEvents(options.onAuthEvent);
+  const repository = options.sessionRepository;
+  if (repository && activeRepositories.has(repository))
+    throw new Error('会话仓库正在被其他实例使用');
+  if (repository) activeRepositories.add(repository);
+  let stopWatching: () => void = () => undefined;
   try {
+    setLegacyHttpTransport(createAxiosLegacyTransport());
+    // 先旁听再建登录服务：读取已保存的会话时发生的事也要让宿主知道。
+    stopWatching = watchAuthEvents(options.onAuthEvent);
     const service = createNodeQrLoginService(options);
     const app = createApp({
       service,
@@ -69,7 +76,10 @@ export const startQQMusicApi = async (
     let closing: Promise<void> | undefined;
     const close = () => {
       closing ??= new Promise<void>((resolve) => {
-        server.close(() => resolve());
+        server.close(() => {
+          if (repository) activeRepositories.delete(repository);
+          resolve();
+        });
         server.closeAllConnections();
         service.closeQrSessions();
         stopWatching();
@@ -79,6 +89,7 @@ export const startQQMusicApi = async (
     return { port: (server.address() as AddressInfo).port, server, close };
   } catch (error) {
     stopWatching();
+    if (repository) activeRepositories.delete(repository);
     throw error;
   }
 };

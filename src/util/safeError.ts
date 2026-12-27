@@ -160,6 +160,7 @@ const SAFE_NAMES = new Set([
  * 地址、凭证或调用方输入。新增固定文字时要登记，`tests/safeError.reasons.test.ts` 会扫描 src 检查。
  */
 const KNOWN_REASONS = new Set([
+  '会话仓库正在被其他实例使用',
   '未注入登录服务',
   'A session secret is required',
   'A session secret is required to open state',

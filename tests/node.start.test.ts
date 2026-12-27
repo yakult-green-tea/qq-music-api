@@ -21,6 +21,36 @@ const start = (options: Parameters<typeof startQQMusicApi>[0] = {}) =>
   startQQMusicApi({ deviceStatePath: null, ...options });
 
 describe('startQQMusicApi', () => {
+  it('两个并发启动不能共用同一个会话仓库，关闭后可以再用', async () => {
+    const repository = repositoryOf();
+    const [first, second] = await Promise.allSettled([
+      start({ sessionRepository: repository }),
+      start({ sessionRepository: repository }),
+    ]);
+    expect(first.status).toBe('fulfilled');
+    expect(second.status).toBe('rejected');
+    if (first.status !== 'fulfilled' || second.status !== 'rejected') throw new Error('fixture');
+    expect(second.reason.message).toBe('会话仓库正在被其他实例使用');
+    await first.value.close();
+    const reopened = await start({ sessionRepository: repository });
+    await reopened.close();
+  });
+
+  it('启动失败后释放会话仓库', async () => {
+    const blocker = createServer();
+    await new Promise<void>((resolve) => blocker.listen(0, '127.0.0.1', resolve));
+    const { port } = blocker.address() as AddressInfo;
+    const repository = repositoryOf();
+    try {
+      await expect(start({ port, sessionRepository: repository })).rejects.toMatchObject({
+        code: 'EADDRINUSE',
+      });
+      const api = await start({ sessionRepository: repository });
+      await api.close();
+    } finally {
+      await new Promise((resolve) => blocker.close(resolve));
+    }
+  });
   it('默认只听本机的空闲端口，回报实际端口', async () => {
     const api = await start();
     try {
