@@ -109,7 +109,8 @@ const readProfiles = async (session: AuthSession, http: CgiTransport): Promise<P
   const page = firstPageData(await readPage(session, http));
   if (!isDictionary(page) || !Number.isSafeInteger(page.code))
     throw new QqApiError('invalid-response');
-  if (page.code !== 0)
+  // 页面的 code 是效期：0 生效中，1 已过期（上次调节起 30 天）；过期时分值照样给。
+  if (page.code !== 0 && page.code !== 1)
     throw normalizeQqFailure(
       { source: 'business', upstreamCode: page.code as number },
       { operation: OPERATION },

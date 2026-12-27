@@ -159,6 +159,27 @@ describe.each(CATALOG_RUNTIMES)('recommendation preferences: %s', (runtime) => {
     expect((await call(PREFERENCES)).status).toBe(422);
   });
 
+  it('reads all ten scores when the page marks them expired', async () => {
+    const scores = Array.from({ length: 10 }, (_, i) => profile(`${10000 + i}`, i * 10));
+    ssr.body = page({ ...DATA, ProfileScore: scores }, 1);
+    const result = await call(PREFERENCES);
+    expect(result.status).toBe(200);
+    expect((result.body as { profiles: unknown[] }).profiles).toEqual(
+      scores.map((item) => ({
+        key: item.ProfileKey,
+        name: item.ProfileName,
+        score: item.CurrentScore,
+      })),
+    );
+  });
+
+  it.each([2, -1])('still refuses page code %s', async (code) => {
+    ssr.body = page(DATA, code);
+    const result = await call(PREFERENCES);
+    expect(result.status).toBe(502);
+    expect(result.body).toMatchObject({ errorKey: 'upstream.unknown', upstreamCode: code });
+  });
+
   it('keeps an unknown page code as 502 without clearing credentials', async () => {
     ssr.body = page(DATA, 1000);
     const result = await call(PREFERENCES);

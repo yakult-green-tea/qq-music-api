@@ -879,6 +879,8 @@ GET /recommend/toplist?id=26
 
 #### 音乐偏好
 
+偏好超过 30 天过期后，仍然可以读取和修改。
+
 `GET /user/recommendation-preferences` 需要有效会话；Serverless 未配置密钥回 `501`。私人 FM 与每日30首的偏好入口打开的是同一个页面，所以这里返回的是账号的一份偏好，不按入口区分。
 
 - 返回 `{ code:200, scope:"account", profiles:[{ key, name, score }] }`。`key` 是偏好项编号（例如熟悉度、各语种），`score` 是 0 到 100 的当前分值；偏好 key 不能当模式目录编号、radio ID 或风格黑名单编号使用。

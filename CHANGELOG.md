@@ -1,3 +1,9 @@
+## 未发布
+
+### 修复
+
+- 修复音乐偏好超过 30 天后无法读取和修改的问题。
+
 ## [3.3.9](https://github.com/yakult-green-tea/qq-music-api/compare/v3.3.8...v3.3.9) (2026-11-24)
 
 ### 修复
