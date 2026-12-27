@@ -1,4 +1,5 @@
 import { type Dictionary } from '../../util/values';
+import { type StreamUrlProbe } from '../playback/streamCdnSelector';
 import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import { type AndroidDevice } from './androidDevice';
 import {
@@ -7,7 +8,6 @@ import {
 } from './authenticatedReads';
 import { type DeviceContextRepository } from './deviceContextStore';
 import type { AuthHttpClient } from './httpClient';
-import { type StreamUrlProbe } from './streamCdnSelector';
 
 // src/services/auth/qrTypes.ts
 // 从认证入口搬出的同一套实现；协议、状态与对外回包沿用原规则。

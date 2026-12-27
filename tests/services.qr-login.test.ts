@@ -22,7 +22,7 @@ import {
   QrLoginServiceError,
   type SessionResolver,
 } from '../src/services/auth/qrLogin';
-import type { StreamUrlProbe } from '../src/services/auth/streamCdnSelector';
+import type { StreamUrlProbe } from '../src/services/playback/streamCdnSelector';
 import { AuthCredentialRejectedError } from '../src/util/authError';
 import { logger } from '../src/util/logger';
 

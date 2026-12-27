@@ -2,7 +2,6 @@ import { createMemoryDeviceContextRepository } from '../src/services/auth/device
 import type { AuthHttpClient } from '../src/services/auth/httpClient';
 import { createMqttListenOver } from '../src/services/auth/mqtt';
 import { QqProtocolError } from '../src/services/auth/musicuProtocol';
-import { getAuthenticatedPlayUrls } from '../src/services/auth/playback';
 import {
   createQrLoginService as createFromFacade,
   createMemoryAuthSessionRepository,
@@ -10,6 +9,7 @@ import {
 } from '../src/services/auth/qrLogin';
 import { createQrLoginService } from '../src/services/auth/qrService';
 import { createStoredSessionResolver } from '../src/services/auth/sessionState';
+import { getAuthenticatedPlayUrls } from '../src/services/playback/playback';
 import deviceFixture from './fixtures/contracts/device-v1.json';
 import { CONTRACT_CREDENTIAL, CONTRACT_NOW, CONTRACT_SONGS } from './helpers/contractUpstream';
 

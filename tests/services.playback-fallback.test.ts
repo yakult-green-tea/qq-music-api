@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { getAuthenticatedPlaybackSources } from '../src/services/auth/playback';
+import { getAuthenticatedPlaybackSources } from '../src/services/playback/playback';
 import {
   PLAYBACK_FALLBACK_CANDIDATES,
   type PlaybackFallbackCandidate,
   type PlaybackFallbackOptions,
   playbackFallbackEnabledOf,
-} from '../src/services/auth/playbackFallback';
-import { StreamCdnSelector } from '../src/services/auth/streamCdnSelector';
+} from '../src/services/playback/playbackFallback';
+import { StreamCdnSelector } from '../src/services/playback/streamCdnSelector';
 import type { AuthHttpClient } from '../src/transport/httpClientTypes';
 import { logger } from '../src/util/logger';
 import deviceFixture from './fixtures/contracts/device-v1.json';

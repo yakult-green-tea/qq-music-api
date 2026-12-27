@@ -4,6 +4,10 @@ import { AuthCredentialRejectedError } from '../../util/authError';
 import { logger } from '../../util/logger';
 import { RequestRejectedError } from '../../util/requestError';
 import { type Dictionary, dictionaryOf, identifierOf, stringOf } from '../../util/values';
+import { getEncryptedPlayUrls } from '../playback/encryptedPlayback';
+import { getAuthenticatedPlayUrls } from '../playback/playback';
+import { withBoundedPlaybackHttp } from '../playback/playbackFallback';
+import { createStreamUrlProbe, StreamCdnSelector } from '../playback/streamCdnSelector';
 import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import {
   type AuthenticatedSongListDetailOptions,
@@ -34,11 +38,8 @@ import {
   createMemoryDeviceContextRepository,
   type DeviceContextStore,
 } from './deviceContextStore';
-import { getEncryptedPlayUrls } from './encryptedPlayback';
 import type { AuthHttpClient } from './httpClient';
 import { QqDeviceBootstrapError, QqProtocolError, QrLoginServiceError } from './musicuProtocol';
-import { getAuthenticatedPlayUrls } from './playback';
-import { withBoundedPlaybackHttp } from './playbackFallback';
 import { logQqCookies, logWechatQr } from './qrDiagnostics';
 import { createQqQrDriver, createWechatQrDriver } from './qrDrivers';
 import {
@@ -83,7 +84,6 @@ import {
   unavailableHttpClient,
   unavailableListen,
 } from './sessionState';
-import { createStreamUrlProbe, StreamCdnSelector } from './streamCdnSelector';
 import {
   MAX_CONSECUTIVE_POLL_ERRORS,
   WECHAT_DEFAULT_POLL_BUDGET_MS,

@@ -1,4 +1,4 @@
-import { withBoundedPlaybackHttp } from '../src/services/auth/playbackFallback';
+import { withBoundedPlaybackHttp } from '../src/services/playback/playbackFallback';
 import type { AuthHttpClient, HttpRequestConfig } from '../src/transport/httpClientTypes';
 
 describe('加密取链接的请求预算', () => {

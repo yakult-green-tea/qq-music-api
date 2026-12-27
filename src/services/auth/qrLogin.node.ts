@@ -1,11 +1,11 @@
 import crypto from 'node:crypto';
+import { playbackFallbackEnabledOf } from '../playback/playbackFallback';
 import {
   createDefaultDeviceContextRepository,
   DEVICE_STATE_ENV,
   MEMORY_STATE_PATH,
 } from './deviceContext';
 import createAuthHttpClient from './httpClient';
-import { playbackFallbackEnabledOf } from './playbackFallback';
 import {
   type AuthSessionRepository,
   createMqttListen,
