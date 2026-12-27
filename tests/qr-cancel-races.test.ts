@@ -18,12 +18,14 @@ const deferred = <T>() => {
 it.each([
   'qr',
   'connecting',
+  'connack',
   'subscribing',
 ] as const)('取消时机 %s 保持旧版 HTTP 回应', async (stage) => {
   const qr = deferred<void>();
   const qrStarted = deferred<void>();
   const connected = deferred<any>();
   const connectStarted = deferred<void>();
+  const connectSent = deferred<void>();
   const subscribed = deferred<void>();
   let handlers: any;
   let listener: any;
@@ -32,8 +34,11 @@ it.each([
   const socket = {
     send(bytes: Uint8Array) {
       sent.push(bytes[0]);
-      if (bytes[0] === 0x10)
-        queueMicrotask(() => handlers.message(Buffer.from([0x20, 3, 0, 0, 0])));
+      if (bytes[0] === 0x10) {
+        connectSent.resolve();
+        if (stage !== 'connack')
+          queueMicrotask(() => handlers.message(Buffer.from([0x20, 3, 0, 0, 0])));
+      }
       if (bytes[0] === 0x82) {
         subscribed.resolve();
         if (stage !== 'subscribing')
@@ -93,8 +98,13 @@ it.each([
     connected.resolve(socket);
     await subscribed.promise;
   }
+  if (stage === 'connack') {
+    connected.resolve(socket);
+    await connectSent.promise;
+  }
   const canceled = await request(host.callback()).get('/login/qr/cancel?key=fixture-key');
   if (stage === 'qr') qr.resolve();
+  if (stage === 'connack') handlers.message(Buffer.from([0x20, 3, 0, 0, 0]));
   if (stage !== 'subscribing') connected.resolve(socket);
   const result = await creating;
   expect(canceled.status).toBe(200);
@@ -106,6 +116,10 @@ it.each([
   if (!baseline && stage === 'qr') expect(listener).toBeUndefined();
   if (!baseline && stage === 'connecting') {
     expect(sent).toEqual([]);
+    expect(closeCount).toBeGreaterThan(0);
+  }
+  if (!baseline && stage === 'connack') {
+    expect(sent).toEqual([0x10]);
     expect(closeCount).toBeGreaterThan(0);
   }
   listener?.close();

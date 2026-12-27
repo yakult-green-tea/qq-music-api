@@ -432,6 +432,7 @@ export const createMqttListenOver =
   (connect: MqttConnect) =>
   (qrcodeId: string, onEvent: (event: QrEvent) => void, timeoutMs: number): QrEventListener => {
     let activeSocket: MqttSocket | null = null;
+    let connectingSocket: MqttSocket | null = null;
     let closeRequested = false;
     let closedBeforeConnect = false;
     let readySettled = false;
@@ -454,11 +455,12 @@ export const createMqttListenOver =
           qrcodeId,
           () => closeRequested,
           (current) => {
-            activeSocket = current;
+            connectingSocket = current;
           },
         );
         socket = connection.socket;
         activeSocket = socket;
+        connectingSocket = null;
         ping = setInterval(() => {
           // The port has no `readyState`, so a send after close is caught rather than pre-checked;
           // an already-dead socket must not turn a keepalive tick into an unhandled rejection.
@@ -494,7 +496,7 @@ export const createMqttListenOver =
       close: () => {
         if (!closeRequested) closedBeforeConnect = activeSocket === null;
         closeRequested = true;
-        activeSocket?.close();
+        (activeSocket ?? connectingSocket)?.close();
       },
     };
   };
