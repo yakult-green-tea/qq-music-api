@@ -1,11 +1,11 @@
 import { type Dictionary } from '../../util/values';
-import { type StreamUrlProbe } from '../playback/streamCdnSelector';
-import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
-import { type AndroidDevice } from './androidDevice';
 import {
   type AuthenticatedSongListDetailOptions,
   type OwnedPlaylistSongsParams,
-} from './authenticatedReads';
+} from '../library/authenticatedReads';
+import { type StreamUrlProbe } from '../playback/streamCdnSelector';
+import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
+import { type AndroidDevice } from './androidDevice';
 import { type DeviceContextRepository } from './deviceContextStore';
 import type { AuthHttpClient } from './httpClient';
 

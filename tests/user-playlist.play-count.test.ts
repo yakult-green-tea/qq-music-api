@@ -1,5 +1,5 @@
 import './helpers/sessionRoutes';
-import { clearPlayCountCache } from '../src/services/auth/playlistPlayCounts';
+import { clearPlayCountCache } from '../src/services/library/playlistPlayCounts';
 import { CATALOG_RUNTIMES, callRoute } from './helpers/catalogRoutes';
 import { CONTRACT_NOW } from './helpers/contractUpstream';
 import { useSessionUpstream } from './helpers/sessionRoutes';

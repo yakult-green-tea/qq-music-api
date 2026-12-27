@@ -10,6 +10,12 @@ import {
   numberOf,
   stringOf,
 } from '../../util/values';
+import { type AndroidDevice, credentialMusicId } from '../auth/androidDevice';
+import { credentialFrom, sanitizePublicValue } from '../auth/credentialWire';
+import type { AuthHttpClient } from '../auth/httpClient';
+import { callMusicu, credentialCookieHeader, QqProtocolError } from '../auth/musicuProtocol';
+import { type AuthSession, type QqCredential } from '../auth/qrTypes';
+import { WECHAT_LOGIN_TYPE } from '../auth/wechatLogin';
 import {
   albumPicCoverUrlOf,
   firstSongAlbumCoverUrl,
@@ -24,13 +30,7 @@ import {
   songIdOf,
   songsOf,
 } from '../songLists/songListPages';
-import { type AndroidDevice, credentialMusicId } from './androidDevice';
-import { credentialFrom, sanitizePublicValue } from './credentialWire';
-import type { AuthHttpClient } from './httpClient';
-import { callMusicu, credentialCookieHeader, QqProtocolError } from './musicuProtocol';
 import { withPlayCounts } from './playlistPlayCounts';
-import { type AuthSession, type QqCredential } from './qrTypes';
-import { WECHAT_LOGIN_TYPE } from './wechatLogin';
 
 // src/services/auth/authenticatedReads.ts
 // 从认证入口搬出的同一套实现；协议、状态与对外回包沿用原规则。
@@ -41,7 +41,7 @@ export {
   AUTH_TTL_MIN_MS,
   AUTH_TTL_MS,
   authSessionExpiryAt,
-} from './credentialExpiry';
+} from '../auth/credentialExpiry';
 
 export const CREDENTIAL_REFRESH_SAFETY_CODES = new Set([1000, 104401, 104400]);
 

@@ -4,11 +4,6 @@ import { AuthCredentialRejectedError } from '../../util/authError';
 import { logger } from '../../util/logger';
 import { RequestRejectedError } from '../../util/requestError';
 import { type Dictionary, dictionaryOf, identifierOf, stringOf } from '../../util/values';
-import { getEncryptedPlayUrls } from '../playback/encryptedPlayback';
-import { getAuthenticatedPlayUrls } from '../playback/playback';
-import { withBoundedPlaybackHttp } from '../playback/playbackFallback';
-import { createStreamUrlProbe, StreamCdnSelector } from '../playback/streamCdnSelector';
-import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import {
   type AuthenticatedSongListDetailOptions,
   authSessionExpiryAt,
@@ -25,7 +20,12 @@ import {
   refreshLoginCredential,
   validateWechatCredential,
   withCredentialRejectionMapped,
-} from './authenticatedReads';
+} from '../library/authenticatedReads';
+import { getEncryptedPlayUrls } from '../playback/encryptedPlayback';
+import { getAuthenticatedPlayUrls } from '../playback/playback';
+import { withBoundedPlaybackHttp } from '../playback/playbackFallback';
+import { createStreamUrlProbe, StreamCdnSelector } from '../playback/streamCdnSelector';
+import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import { ensureQimei, refreshAndroidSession } from './bootstrap';
 import {
   exchangeAppCredential,
