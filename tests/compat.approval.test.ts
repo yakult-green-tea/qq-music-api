@@ -158,6 +158,15 @@ describe('compat approval boundaries', () => {
       body: { error: 'Upstream request failed (HTTP 500)' },
     };
 
+    it('rejects changed response headers', () => {
+      const previous = { ...baseline, headers: { 'content-type': 'application/json' } };
+      expect(approval(request, previous, { ...current, headers: previous.headers })).toBeDefined();
+      expect(
+        approval(request, previous, { ...current, headers: { 'content-type': 'text/plain' } }),
+      ).toBeUndefined();
+      expect(approval(request, previous, { ...current, headers: {} })).toBeUndefined();
+    });
+
     it('accepts the two fixed error shapes without upstream content', () => {
       expect(approval(request, baseline, current)).toBeDefined();
       expect(

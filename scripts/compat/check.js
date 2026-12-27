@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const approvalOf = require('./approval');
+const { serverlessExtraPaths } = require('./paths');
 
 const repo = path.resolve(__dirname, '../..');
 const pkg = require(path.join(repo, 'package.json'));
@@ -120,6 +121,7 @@ for (const endpoint of ordered) {
   const pathParams = endpoint.pathParams ?? [];
   for (const runtime of ['node', 'serverless']) {
     const paths = [endpoint.path];
+    if (runtime === 'serverless') paths.push(...serverlessExtraPaths(endpoint.path));
     if (runtime === 'node' && pathParams.length)
       paths.push(`${endpoint.path}/${pathParams.map((field) => encodeURIComponent(sampleOf(field, endpoint))).join('/')}`);
     for (const target of paths)

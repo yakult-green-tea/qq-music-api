@@ -532,5 +532,19 @@
     "baseline": "3.3.9",
     "difference": "legacy-upstream-status",
     "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
+  },
+  {
+    "path": "/getSongInfo/fixture-song-a/90001",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
+  },
+  {
+    "path": "/getSongListDetail/70001",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
   }
 ]

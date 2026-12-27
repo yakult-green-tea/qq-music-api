@@ -77,6 +77,7 @@ const approvalOf = (testCase, before, after, approved, baselineVersion) =>
           testCase.path === entry.path && testCase.method === 'GET' &&
           testCase.runtime === 'serverless' && testCase.scenario === 'http500' &&
           before?.status === 200 && after?.status === 500 &&
+          JSON.stringify(before.headers) === JSON.stringify(after.headers) &&
           Array.isArray(before.upstream) && before.upstream.length > 0 &&
           JSON.stringify(before.upstream) === JSON.stringify(after.upstream) &&
           (JSON.stringify(after.body) === JSON.stringify({ error: 'Upstream request failed (HTTP 500)' }) ||
