@@ -3,7 +3,7 @@ import { hasKnownUnplayableTraits } from '../../protocol/playbackHints';
 import { AuthCredentialRejectedError } from '../../util/authError';
 import { dictionaryOf, isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from '../recommend/newRouteResult';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
 import { songVersionsResult } from './versions';
 
 // 替代歌曲：原曲拿不到链接、而且命中已验证的不可播规则（地区、会员或下架）时，才从「其他版本」里挑一首。

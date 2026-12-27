@@ -6,9 +6,9 @@ import { defaultTokenBucket } from '../../protocol/tokenBucket';
 import { createFetchCgiTransport } from '../../transport/fetchCgi';
 import { dictionaryOf, isDictionary } from '../../util/values';
 import { type AuthSession, credentialCookieHeader } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 import { exactObjectOf } from '../user/writeInput';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
 
 // 私人 FM 与每日30首共用的音乐偏好：读官方偏好页首屏数据里的当前分值。
 // 只找唯一一处明确的 JSON 赋值，有界地截取、解析，不执行页面脚本，也不回传页面里的歌曲。

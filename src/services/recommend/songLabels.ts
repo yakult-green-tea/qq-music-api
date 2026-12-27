@@ -1,7 +1,7 @@
 import { QqApiError } from '../../protocol/errors';
 import { type Dictionary, dictionaryOf, isDictionary } from '../../util/values';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from './sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 
 // src/services/recommend/songLabels.ts
 //

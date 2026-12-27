@@ -2,8 +2,8 @@ import { QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, dictionaryOf, isDictionary, stringOf } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from '../recommend/sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 
 // src/services/mv/catalog.ts
 //

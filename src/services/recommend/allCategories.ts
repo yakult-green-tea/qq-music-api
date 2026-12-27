@@ -7,7 +7,7 @@ import {
   readAnonymousCgi,
   textOf,
 } from '../catalog/anonymous';
-import { okResult } from './newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 
 /** 完整字典固定读旧 CGI；不与热门分类或单个分类详情拼接。 */
 export const allCategoriesResult = () =>

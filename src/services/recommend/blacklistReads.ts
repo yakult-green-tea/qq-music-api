@@ -1,8 +1,8 @@
 import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 // 分类黑名单的已观察首屏与单曲风格选项；不猜测完整游标、Token 或 Status 的含义。
 

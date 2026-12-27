@@ -1,8 +1,8 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient } from '../recommend/sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 import { keywordOf, searchIdOf } from './search';
 
 const pageValue = (raw: unknown, fallback: number, max = Number.MAX_SAFE_INTEGER): number => {

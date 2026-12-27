@@ -3,7 +3,7 @@ import { QqApiError } from '../../protocol/errors';
 import { createMusicuClient } from '../../protocol/musicu';
 import { createFetchTransport } from '../../transport/fetch';
 import { anonymousResult, arrayOf, countOf, objectOf, textOf } from '../catalog/anonymous';
-import { okResult } from '../recommend/newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 
 /** 匿名分类不访问登录服务；个人最近记录不在这个入口提供。 */
 export const radioCategoriesResult = () =>

@@ -1,9 +1,9 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from './newRouteResult';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 import { radioIdOf } from './radio';
-import { createSessionMusicuClient } from './sessionMusicu';
 
 // 普通官方雷达的选项对应 radio ID；读取和换批不代表保存 RadioConfig 或账号偏好。
 const validRadioId = (value: unknown): value is number =>

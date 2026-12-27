@@ -1,8 +1,8 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 // src/services/recommend/listeningRank.ts
 //

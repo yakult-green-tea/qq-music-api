@@ -7,7 +7,7 @@ import {
   objectOf,
   readAnonymousCgi,
 } from '../catalog/anonymous';
-import { okResult } from '../recommend/newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 import { keywordOf } from './search';
 
 /** 实体命中保留歌曲、歌手、专辑和 MV 分组；与纯文字搜索建议分开。 */

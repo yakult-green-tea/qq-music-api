@@ -1,9 +1,9 @@
 import { QqApiError } from '../../protocol/errors';
 import { dictionaryOf } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult } from './newRouteResult';
+import { failureResult, type NewRouteResult } from '../shared/newRouteResult';
+import type { SessionMusicuOptions } from '../shared/sessionMusicu';
 import { radarResult } from './radar';
-import type { SessionMusicuOptions } from './sessionMusicu';
 
 // 私人 FM 的会话与续批边界；上游协议和曲目解析复用 radar，不改变匿名雷达的旧契约。
 

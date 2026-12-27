@@ -3,7 +3,7 @@ import { QqApiError } from '../../protocol/errors';
 import { createMusicuClient } from '../../protocol/musicu';
 import { createFetchTransport } from '../../transport/fetch';
 import { isDictionary } from '../../util/values';
-import { failureResult, okResult } from '../recommend/newRouteResult';
+import { failureResult, okResult } from '../shared/newRouteResult';
 import { songIdOf } from './readValues';
 
 export const songVersionsResult = async (raw: { id?: unknown; mid?: unknown }) => {

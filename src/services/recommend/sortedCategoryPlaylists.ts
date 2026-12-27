@@ -9,7 +9,7 @@ import {
   readAnonymousCgi,
   textOf,
 } from '../catalog/anonymous';
-import { okResult } from './newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 
 export const sortedCategoryPlaylistsResult = (query: {
   id?: unknown;

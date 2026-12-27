@@ -2,8 +2,8 @@ import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, isDictionary, stringOf } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from '../recommend/sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 
 const decodeCard = (data: unknown): Dictionary => {
   if (!isDictionary(data)) throw new QqApiError('invalid-response');

@@ -1,8 +1,8 @@
 import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import { dictionaryOf, isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 // 客户端首页 feed 的第 1 页。续页组合实测回 500020，所以只给一屏、`more` 恒为 false。
 // 只收歌曲卡（type 200，subtype 0 或 201）和歌单卡（500/3003/513）；节目、电台、运营入口、

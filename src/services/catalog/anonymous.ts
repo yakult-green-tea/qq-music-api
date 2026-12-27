@@ -4,7 +4,7 @@ import { QqApiError } from '../../protocol/errors';
 import { defaultTokenBucket } from '../../protocol/tokenBucket';
 import { createFetchCgiTransport } from '../../transport/fetchCgi';
 import type { UpstreamPhase } from '../../util/safeError';
-import { failureResult, type NewRouteResult } from '../recommend/newRouteResult';
+import { failureResult, type NewRouteResult } from '../shared/newRouteResult';
 
 export type Data = Record<string, unknown>;
 

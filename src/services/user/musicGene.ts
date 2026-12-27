@@ -1,8 +1,8 @@
 import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient } from '../recommend/sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 export const userMusicGeneResult = async (session: AuthSession | null) => {
   try {

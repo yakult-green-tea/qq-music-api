@@ -2,9 +2,9 @@ import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 import { songIdOf } from '../song/readValues';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from './sessionMusicu';
 import { toTrack } from './songRelations';
 
 // src/services/recommend/autoplay.ts
