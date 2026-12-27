@@ -504,5 +504,33 @@
     "baseline": "3.3.4",
     "since": "3.3.5",
     "reason": "3.3.5 移除：3.3.4 预告过，没有替代接口，Node 改回 404，Serverless 照旧 501"
+  },
+  {
+    "path": "/getSingerAlbum",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
+  },
+  {
+    "path": "/getSingerHotsong",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
+  },
+  {
+    "path": "/getLyric",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
+  },
+  {
+    "path": "/getAlbumInfo",
+    "runtime": "serverless",
+    "baseline": "3.3.9",
+    "difference": "legacy-upstream-status",
+    "reason": "上游 HTTP 失败时返回 500，避免把失败当成没有数据，也不返回上游正文。"
   }
 ]

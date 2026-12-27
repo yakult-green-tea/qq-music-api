@@ -220,6 +220,7 @@ const KNOWN_REASONS = new Set([
   'Unable to create QR login',
   'Unable to start QR login',
   'Unrecognised WeChat QR status',
+  'Legacy upstream request failed',
   'Unsupported MQTT WebSocket payload',
   'uid must be the logged-in account',
   'WeChat QR response is not a PNG/JPEG image',

@@ -209,11 +209,9 @@ describe.each(CATALOG_RUNTIMES)('/getSongListDetail 共用处理与真实宿主�
       upstream.calls,
       await upstream.options(),
     );
-    const serverlessHttp = runtime === 'serverless' && kind === 'http';
-    expect(legs.operation.status).toBe(serverlessHttp ? 200 : 500);
+    expect(legs.operation.status).toBe(500);
     expect(legs.operation.calls).toHaveLength(1);
-    if (serverlessHttp) expect(legs.operation.body).toEqual({ response: 'fixture-private-body' });
-    else expect(JSON.stringify(legs.operation.body)).not.toContain('fixture-private');
+    expect(JSON.stringify(legs.operation.body)).not.toContain('fixture-private');
     expect(legs.host).toEqual(legs.operation);
   });
   it.each([
