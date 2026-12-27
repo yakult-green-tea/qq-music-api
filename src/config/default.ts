@@ -13,9 +13,13 @@ if (cookieList.length) {
   });
 }
 
+/** 环境变量给的端口，没校验过。只有启动入口 app.ts 用它监听，也由它校验。 */
+export const envPort = parseInt(process.env.PORT || '3200', 10);
+
 export const defaultConfig: Partial<AppConfig> = {
   server: {
-    port: parseInt(process.env.PORT || '3200', 10),
+    // 嵌入方自己指定端口：它的进程里 PORT 不对，不能让加载这份配置就失败退出。
+    port: envPort > 0 ? envPort : 3200,
     cors: {
       exposeHeaders: ['WWW-Authenticate', 'Server-Authorization'],
       maxAge: 5,
