@@ -8,7 +8,7 @@ import type { AuthSessionRecord, AuthSessionRepository } from './root';
 
 export type { AuthSessionRecord, AuthSessionRepository };
 
-export interface LoginFailureReport {
+export interface QQMusicApiLoginFailure {
   /** `bootstrap`：二维码还没建出来就失败；`session`：某一次扫码失败。 */
   kind: 'bootstrap' | 'session';
   /** 失败的阶段，和 HTTP 回应里的 `failureStage` 是同一套词。 */
@@ -21,14 +21,14 @@ export interface LoginFailureReport {
   error: unknown;
 }
 
-export interface AuthEvent {
+export interface QQMusicApiAuthEvent {
   level: 'info' | 'warn' | 'error';
   /** `qq-auth.` 开头的事件名。 */
   event: string;
   details?: unknown;
 }
 
-export interface StartQQMusicApiOptions {
+export interface QQMusicApiOptions {
   /** 监听端口。默认 `0`，由系统挑一个空闲的。 */
   port?: number;
   /** 监听地址。默认 `127.0.0.1`，只有本机能连。 */
@@ -40,9 +40,9 @@ export interface StartQQMusicApiOptions {
   /** 开放还没用真实账号验证过的写入接口，默认关闭；不读环境变量。 */
   unverifiedWritesEnabled?: boolean;
   /** 登录失败时收到原始错误，用来写诊断。 */
-  onLoginFailure?: (failure: LoginFailureReport) => void;
+  onLoginFailure?: (failure: QQMusicApiLoginFailure) => void;
   /** 收到 `qq-auth.*` 日志事件。同一进程的多个实例共用日志，彼此的事件都会收到。 */
-  onAuthEvent?: (event: AuthEvent) => void;
+  onAuthEvent?: (event: QQMusicApiAuthEvent) => void;
 }
 
 export interface QQMusicApiInstance {
@@ -54,6 +54,4 @@ export interface QQMusicApiInstance {
 }
 
 /** 启动一个实例，端口绑定成功才返回；绑不上就抛错。 */
-export declare const startQQMusicApi: (
-  options?: StartQQMusicApiOptions,
-) => Promise<QQMusicApiInstance>;
+export declare const startQQMusicApi: (options?: QQMusicApiOptions) => Promise<QQMusicApiInstance>;

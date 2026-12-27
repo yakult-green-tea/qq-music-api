@@ -511,7 +511,7 @@ describe('published artifact', () => {
       import { configureAuthSessionRepository, server } from '@yakult-green-tea/qq-music-api';
       import handler, { handleRequest, type QqQrRelay, type QrEvent } from '@yakult-green-tea/qq-music-api/serverless';
       import { createMqttListenOver, type MqttConnect, type QrEventListener } from '@yakult-green-tea/qq-music-api/mqtt';
-      import { startQQMusicApi, type AuthEvent, type LoginFailureReport, type QQMusicApiInstance } from '@yakult-green-tea/qq-music-api/node';
+      import { startQQMusicApi, type QQMusicApiAuthEvent, type QQMusicApiLoginFailure, type QQMusicApiInstance } from '@yakult-green-tea/qq-music-api/node';
       const relay: QqQrRelay = {
         open: async (_id, _image, _ttl) => {}, image: async (_id) => '',
         poll: async (_id, _budget): Promise<QrEvent[]> => [], close: async (_id) => {},
@@ -527,8 +527,8 @@ describe('published artifact', () => {
       const instance: Promise<QQMusicApiInstance> = startQQMusicApi({
         port: 0, host: '127.0.0.1', deviceStatePath: null,
         sessionRepository: { kind: 'electron-fixture', load: () => [], save: (sessions) => { sessions.map(session => session.token); } },
-        onLoginFailure: ({ kind, stage, error }: LoginFailureReport) => { void [kind, stage, error]; },
-        onAuthEvent: ({ event }: AuthEvent) => { event.startsWith('qq-auth.'); },
+        onLoginFailure: ({ kind, stage, error }: QQMusicApiLoginFailure) => { void [kind, stage, error]; },
+        onAuthEvent: ({ event }: QQMusicApiAuthEvent) => { event.startsWith('qq-auth.'); },
       });
       void instance.then(({ port, close }) => [port, close()]);
       void [response, other, listen];

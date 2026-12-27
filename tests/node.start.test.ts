@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 // `./node` 是给嵌入方的正式入口：加载不监听，每次启动互不相干，关掉能再开。
 // 这里走真的 Koa 应用和本机端口，不连上游；`offlineNetwork` 之外的地址只有 127.0.0.1。
-import { type AuthEvent, startQQMusicApi } from '../src/node';
+import { type QQMusicApiAuthEvent, startQQMusicApi } from '../src/node';
 import deviceFixture from './fixtures/contracts/device-v1.json';
 
 const get = (port: number, path: string, init?: RequestInit) =>
@@ -139,7 +139,7 @@ describe('startQQMusicApi', () => {
   });
 
   it('登录事件从启动时读会话就开始交给宿主，关闭后停止', async () => {
-    const events: AuthEvent[] = [];
+    const events: QQMusicApiAuthEvent[] = [];
     const failing = {
       ...repositoryOf(),
       load: () => {

@@ -1,7 +1,10 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createNodeQrLoginService } from '../services/auth/nodeLoginService';
-import type { AuthSessionRepository, LoginFailureReport } from '../services/auth/qrLogin';
+import type {
+  AuthSessionRepository,
+  LoginFailureReport as InternalLoginFailureReport,
+} from '../services/auth/qrLogin';
 import { setLegacyHttpTransport } from '../services/httpTransport';
 import { addLogSink, logger } from '../util/logger';
 import { createApp } from './createApp';
@@ -13,20 +16,22 @@ import { createAxiosLegacyTransport } from './request';
 // 各有自己的登录服务，关掉之后可以再开。对外的类型手写在 types/node.d.ts，两边由
 // tests/types/node-contract.test.ts 比对。
 
-export interface AuthEvent {
+export type QQMusicApiLoginFailure = InternalLoginFailureReport;
+
+export interface QQMusicApiAuthEvent {
   level: 'info' | 'warn' | 'error';
   event: string;
   details?: unknown;
 }
 
-export interface StartQQMusicApiOptions {
+export interface QQMusicApiOptions {
   port?: number;
   host?: string;
   deviceStatePath?: string | null;
   sessionRepository?: AuthSessionRepository;
   unverifiedWritesEnabled?: boolean;
-  onLoginFailure?: (failure: LoginFailureReport) => void;
-  onAuthEvent?: (event: AuthEvent) => void;
+  onLoginFailure?: (failure: QQMusicApiLoginFailure) => void;
+  onAuthEvent?: (event: QQMusicApiAuthEvent) => void;
 }
 
 export interface QQMusicApiInstance {
@@ -37,7 +42,7 @@ export interface QQMusicApiInstance {
 
 const activeRepositories = new WeakSet<AuthSessionRepository>();
 
-const watchAuthEvents = (onAuthEvent: StartQQMusicApiOptions['onAuthEvent']): (() => void) =>
+const watchAuthEvents = (onAuthEvent: QQMusicApiOptions['onAuthEvent']): (() => void) =>
   onAuthEvent
     ? addLogSink((level, [event, details]) => {
         if (level === 'debug' || typeof event !== 'string' || !event.startsWith('qq-auth.')) return;
@@ -47,7 +52,7 @@ const watchAuthEvents = (onAuthEvent: StartQQMusicApiOptions['onAuthEvent']): ((
     : () => undefined;
 
 export const startQQMusicApi = async (
-  options: StartQQMusicApiOptions = {},
+  options: QQMusicApiOptions = {},
 ): Promise<QQMusicApiInstance> => {
   const repository = options.sessionRepository;
   if (repository && activeRepositories.has(repository))
