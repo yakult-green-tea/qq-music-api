@@ -12,6 +12,4 @@ export const options = appConfig.api.options;
 export const optionsPrefix = appConfig.api.optionsPrefix;
 export const userInfo = appConfig.user;
 
-export { envPort } from './default';
-export { ServerSchema } from './schema';
 export { appConfig, configManager };

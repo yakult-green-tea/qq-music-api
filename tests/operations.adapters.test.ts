@@ -46,6 +46,7 @@ describe('Koa 转接', () => {
   const call = (path: string, headers: Record<string, string> = {}) => {
     const { seen, handler } = recordingHandler();
     const host = new Koa();
+    host.context.qqLoginService = qrLoginService;
     const router = new Router();
     router.get('/probe/:id?', operationController(handler));
     host.use(router.routes());

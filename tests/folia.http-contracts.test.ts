@@ -141,6 +141,7 @@ describe.each(['node', 'serverless'] as const)('Folia HTTP contracts: %s', (runt
         : await createSealedSessionResolver({ secrets: { current: CONTRACT_SECRET } }).issue(
             session,
           );
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
     call = async (path, options = {}) => {
       const headers = { ...options.headers };

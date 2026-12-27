@@ -158,6 +158,7 @@ export const callRoute = async (
   options: RouteCallOptions = {},
 ): Promise<RouteResult> => {
   if (runtime === 'node') {
+    app.context.qqLoginService = require('../../src/services/auth/qrLogin.node').default;
     const pending =
       options.method === 'POST'
         ? request(server).post(path)

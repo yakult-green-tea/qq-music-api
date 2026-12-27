@@ -531,7 +531,7 @@ describe('备援开关', () => {
   });
 
   it('Node 与 serverless 两个宿主都用同一个判断', () => {
-    for (const file of ['../src/services/auth/qrLogin.node.ts', '../src/serverless/index.ts']) {
+    for (const file of ['../src/services/auth/nodeLoginService.ts', '../src/serverless/index.ts']) {
       const source = readFileSync(resolve(__dirname, file), 'utf8');
       expect(source).toContain('playbackFallbackEnabledOf(');
     }

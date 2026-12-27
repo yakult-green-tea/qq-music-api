@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { createNodeQrLoginService } from '../services/auth/nodeLoginService';
 import type { AuthSessionRepository, LoginFailureReport } from '../services/auth/qrLogin';
-import { createNodeQrLoginService } from '../services/auth/qrLogin.node';
 import { setLegacyHttpTransport } from '../services/httpTransport';
 import { addLogSink, logger } from '../util/logger';
 import { createApp } from './createApp';

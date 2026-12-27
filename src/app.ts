@@ -1,8 +1,11 @@
+// 必须先校验端口，避免其他模块初始化并输出成功日志。
+import './node/legacyPort';
 import { exec } from 'node:child_process';
 import type { Server } from 'node:http';
 import pkg from '../package.json';
-import { envPort, ServerSchema, serverConfig, userInfo } from './config';
+import { userInfo } from './config';
 import { createApp } from './node/createApp';
+import { legacyPort } from './node/legacyPort';
 import { autoOpenExplorer } from './node/openExplorer';
 import { createAxiosLegacyTransport } from './node/request';
 import { shouldCheckLatestVersion } from './node/updateCheck';
@@ -13,12 +16,6 @@ import { logger, loggerState } from './util/logger';
 
 // Node 的启动入口：加载即监听，端口和存储位置读环境变量，用全局登录服务。
 // 中间件和路由在 node/createApp.ts。
-const checkedPort = ServerSchema.shape.port.safeParse(envPort);
-if (!checkedPort.success) {
-  logger.error('[ConfigManager] Configuration validation failed:', checkedPort.error);
-  process.exit(1);
-}
-
 setLegacyHttpTransport(createAxiosLegacyTransport());
 
 logger.info('\n🥳🎉 We had supported config the user cookies. \n');
@@ -60,9 +57,9 @@ const app = createApp({ service: qrLoginService });
 // 直接 require 本文件的普通用法不受影响。测试环境不监听，导出 null。
 export const server: Server | null = loggerState.isTestEnv
   ? null
-  : app.listen(serverConfig.port, () => {
-      logger.info(`server running @ http://localhost:${serverConfig.port}`);
-      autoOpenExplorer(serverConfig.port);
+  : app.listen(legacyPort, () => {
+      logger.info(`server running @ http://localhost:${legacyPort}`);
+      autoOpenExplorer(legacyPort);
     });
 
 // Embedding hosts configure credential persistence through the package root; keeping this as a

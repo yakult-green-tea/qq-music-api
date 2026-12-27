@@ -120,6 +120,7 @@ describe.each(['node', 'serverless'] as const)('autoplay route: %s', (runtime) =
         : await createSealedSessionResolver({ secrets: { current: CONTRACT_SECRET } }).issue(
             session,
           );
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
     call = async (path, options = {}) => {
       const headers: Record<string, string> = {};

@@ -2,7 +2,6 @@ import type { Context } from 'koa';
 import type { OperationHandler, OperationRequest } from '../routes/operations/types';
 import { AUTH_HEADER_NAME, tokenFromCookieString } from '../routes/sessionToken';
 import type { QrLoginService } from '../services/auth/qrLogin';
-import qrLoginService from '../services/auth/qrLogin.node';
 import { getAuthToken } from './login';
 
 // src/controllers/operation.ts
@@ -39,8 +38,11 @@ export const operationRequestOf = (ctx: Context, signal?: AbortSignal): Operatio
   get fetchSite() {
     return ctx.get('sec-fetch-site') || undefined;
   },
-  // 应用自带登录服务；路由直接挂在别的 Koa 应用上时，用全局那一个。
-  service: async () => (ctx.qqLoginService as QrLoginService | undefined) ?? qrLoginService,
+  service: async () => {
+    const service = ctx.qqLoginService as QrLoginService | undefined;
+    if (!service) throw new Error('未注入登录服务');
+    return service;
+  },
 });
 
 export const operationController =

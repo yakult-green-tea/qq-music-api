@@ -136,6 +136,7 @@ describe.each(['node', 'serverless'] as const)('existing error boundaries: %s', 
         : await createSealedSessionResolver({ secrets: { current: CONTRACT_SECRET } }).issue(
             session,
           );
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
   });
 

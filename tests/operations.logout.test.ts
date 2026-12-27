@@ -63,6 +63,7 @@ describe('登出 Node Cookie 的宿主行为', () => {
     const call = async (controller: (ctx: Context) => Promise<void>) => {
       await options.beforeEachLeg?.();
       const host = new Koa();
+      host.context.qqLoginService = await options.service!();
       host.proxy = fixture.secure;
       if (fixture.signed) host.keys = ['fixture-cookie-signing-key'];
       const router = new Router();

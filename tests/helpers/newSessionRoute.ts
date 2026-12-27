@@ -130,6 +130,7 @@ export const setupSessionRoute = (
         : await createSealedSessionResolver({ secrets: { current: CONTRACT_SECRET } }).issue(
             session,
           );
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
   });
 

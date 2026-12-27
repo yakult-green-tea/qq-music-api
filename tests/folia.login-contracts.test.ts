@@ -157,6 +157,7 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
         : await createSealedSessionResolver({ secrets: { current: CONTRACT_SECRET } }).issue(
             session,
           );
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
   });
 
