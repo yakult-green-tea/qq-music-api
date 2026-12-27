@@ -1,5 +1,5 @@
-import type { EncryptedPlaybackQuality } from '../../protocol/playbackFiles';
 import { QqApiError } from '../../protocol/errors';
+import type { EncryptedPlaybackQuality } from '../../protocol/playbackFiles';
 import { AuthCredentialRejectedError } from '../../util/authError';
 import { logger } from '../../util/logger';
 import { RequestRejectedError } from '../../util/requestError';
@@ -54,6 +54,7 @@ import {
   DEFAULT_LOGIN_CHANNEL,
   isMqttLoginChannel,
   type LegacyQrLoginChannel,
+  type LoginFailureReport,
   NODE_RUNTIME_CAPABILITIES,
   normalizeLoginChannel,
   type PlaybackOptions,
@@ -126,6 +127,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   private readonly random: (size: number) => Buffer;
   private readonly capabilities: RuntimeCapabilities;
   private readonly checkBudgetMs: number;
+  private readonly onLoginFailure?: QrLoginDependencies['onLoginFailure'];
   private readonly drivers: Partial<Record<QrLoginChannel, QrChannelDriver>>;
   private readonly qrSessionStore: QrSessionStore;
   private readonly qrRuntimes = new Map<string, QrSessionRuntime>();
@@ -155,6 +157,7 @@ export class QrLoginServiceImpl implements QrLoginService {
     this.random = dependencies.randomBytes ?? randomBytesNeutral;
     this.capabilities = dependencies.capabilities ?? NODE_RUNTIME_CAPABILITIES;
     this.checkBudgetMs = dependencies.checkBudgetMs ?? WECHAT_DEFAULT_POLL_BUDGET_MS;
+    this.onLoginFailure = dependencies.onLoginFailure;
     this.deviceStore = createDeviceContextStore(
       dependencies.deviceRepository ?? createMemoryDeviceContextRepository(),
     );
@@ -299,6 +302,7 @@ export class QrLoginServiceImpl implements QrLoginService {
    */
   private failBootstrap(error: unknown, stage: QrFailureStage): QrLoginServiceError {
     if (error instanceof QrLoginServiceError) return error;
+    this.reportFailure({ kind: 'bootstrap', stage, error });
     const bootstrap = error instanceof QqDeviceBootstrapError ? error : null;
     const protocol = error instanceof QqProtocolError ? error : null;
     const diagnostics = qrFailureDetailsOf(error, stage);
@@ -322,8 +326,18 @@ export class QrLoginServiceImpl implements QrLoginService {
     );
   }
 
+  private reportFailure(failure: LoginFailureReport): void {
+    try {
+      this.onLoginFailure?.(failure);
+    } catch {
+      // 宿主的诊断出错不影响登录。
+    }
+  }
+
   private failSession(session: QrSessionRecord, error: unknown, stage: QrFailureStage): void {
     if (terminalState(session.state)) return;
+    const { channel, state } = session;
+    this.reportFailure({ kind: 'session', stage, channel, state, error });
     session.state = 'failed';
     Object.assign(session, qrFailureDetailsOf(error, stage, session.channel));
     session.retryAfterMs = this.backoff(session);
@@ -643,6 +657,13 @@ export class QrLoginServiceImpl implements QrLoginService {
     if (session.state === 'exchanging') this.withdrawals.add(session);
     this.dropSession(session);
     logger.info('qq-auth.qr-session-canceled', { loginChannel: session.channel });
+  }
+
+  public closeQrSessions(): void {
+    for (const session of this.qrSessionStore.values()) {
+      if (session.state === 'confirmed') this.dropSession(session);
+      else this.cancelSession(session.key);
+    }
   }
 
   private sessionHttp(session: QrSessionRecord): AuthHttpClient {

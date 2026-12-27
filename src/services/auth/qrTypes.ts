@@ -345,6 +345,17 @@ export interface QrLoginDependencies {
   checkBudgetMs?: number;
   now?: () => number;
   randomBytes?: (size: number) => Buffer;
+  /** 把登录失败的原始错误交给宿主做诊断；不影响登录流程，回调抛错会被忽略。 */
+  onLoginFailure?: (failure: LoginFailureReport) => void;
+}
+
+/** `bootstrap`：二维码还没建出来就失败；`session`：某一次扫码失败，另带通道和失败前的状态。 */
+export interface LoginFailureReport {
+  kind: 'bootstrap' | 'session';
+  stage: QrFailureStage;
+  channel?: QrLoginChannel;
+  state?: QrState;
+  error: unknown;
 }
 
 /** `preview`: ask for the preview file (`RS02…mp3`) instead of the chosen quality. */
@@ -378,6 +389,8 @@ export interface QrLoginService {
   /** Async since M1: a pull channel observes its upstream inside this call. */
   checkQr(key: string, budgetMs?: number): Promise<QrCheckResult>;
   cancelSession(key: string): void;
+  /** 关闭服务时用：收掉所有扫码和它们的监听。已经登录的会话照旧有效。 */
+  closeQrSessions(): void;
   getLoginStatus(token?: string): Promise<Dictionary | null>;
   getUserDetail(token?: string): Promise<Dictionary | null>;
   getUserPlaylists(

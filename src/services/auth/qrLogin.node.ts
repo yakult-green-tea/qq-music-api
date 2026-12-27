@@ -1,11 +1,16 @@
 import crypto from 'node:crypto';
-import { createDefaultDeviceContextRepository } from './deviceContext';
+import {
+  createDefaultDeviceContextRepository,
+  DEVICE_STATE_ENV,
+  MEMORY_STATE_PATH,
+} from './deviceContext';
 import createAuthHttpClient from './httpClient';
 import { playbackFallbackEnabledOf } from './playbackFallback';
 import {
   type AuthSessionRepository,
   createMqttListen,
   createQrLoginService,
+  type QrLoginDependencies,
   type QrLoginService,
   type WebSocketConstructor,
 } from './qrLogin';
@@ -32,13 +37,26 @@ import { wechatPollBudgetMsOf } from './wechatLogin';
 // `WebSocketConstructor` the protocol declares.
 const WebSocketRuntime = require('ws') as WebSocketConstructor;
 
-export const createNodeQrLoginService = (): QrLoginService =>
+export interface NodeLoginServiceOptions {
+  /** 设备标识文件的路径，`null` 只放内存；不给就照 `QQ_AUTH_STATE_PATH`。 */
+  deviceStatePath?: string | null;
+  sessionRepository?: AuthSessionRepository;
+  onLoginFailure?: QrLoginDependencies['onLoginFailure'];
+}
+
+export const createNodeQrLoginService = (options: NodeLoginServiceOptions = {}): QrLoginService =>
   createQrLoginService({
     http: createAuthHttpClient(),
     playbackHintsEnabled: !['0', 'false'].includes(process.env.QQ_PLAYBACK_HINTS_ENABLED ?? ''),
     playbackFallbackEnabled: playbackFallbackEnabledOf(process.env.QQ_PLAYBACK_FALLBACK_ENABLED),
     createSessionHttp: createAuthHttpClient,
-    deviceRepository: createDefaultDeviceContextRepository(),
+    deviceRepository: createDefaultDeviceContextRepository(
+      options.deviceStatePath === undefined
+        ? process.env
+        : { [DEVICE_STATE_ENV]: options.deviceStatePath ?? MEMORY_STATE_PATH },
+    ),
+    authSessionRepository: options.sessionRepository,
+    onLoginFailure: options.onLoginFailure,
     listen: createMqttListen(WebSocketRuntime),
     randomBytes: crypto.randomBytes,
     checkBudgetMs: wechatPollBudgetMsOf(process.env.QQ_WECHAT_POLL_BUDGET_MS),
