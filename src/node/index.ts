@@ -5,6 +5,7 @@ import type {
   AuthSessionRepository,
   LoginFailureReport as InternalLoginFailureReport,
 } from '../services/auth/qrLogin';
+import { claimRepository, releaseRepository } from '../services/auth/repositoryOwner';
 import { setLegacyHttpTransport } from '../services/httpTransport';
 import { addLogSink, logger } from '../util/logger';
 import { createApp } from './createApp';
@@ -40,8 +41,6 @@ export interface QQMusicApiInstance {
   close(): Promise<void>;
 }
 
-const activeRepositories = new WeakSet<AuthSessionRepository>();
-
 const watchAuthEvents = (onAuthEvent: QQMusicApiOptions['onAuthEvent']): (() => void) =>
   onAuthEvent
     ? addLogSink((level, [event, details]) => {
@@ -55,9 +54,8 @@ export const startQQMusicApi = async (
   options: QQMusicApiOptions = {},
 ): Promise<QQMusicApiInstance> => {
   const repository = options.sessionRepository;
-  if (repository && activeRepositories.has(repository))
-    throw new Error('会话仓库正在被其他实例使用');
-  if (repository) activeRepositories.add(repository);
+  const owner = {};
+  if (repository) claimRepository(repository, owner);
   let stopWatching: () => void = () => undefined;
   try {
     setLegacyHttpTransport(createAxiosLegacyTransport());
@@ -79,23 +77,30 @@ export const startQQMusicApi = async (
     // 开始监听之后再出的错只记日志，不能变成宿主进程的未处理异常。
     server.on('error', (error) => logger.error('server.error', { name: error.name }));
 
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      service.closeQrSessions();
+      stopWatching();
+      if (repository) releaseRepository(repository, owner);
+    };
+    server.once('close', cleanup);
     let closing: Promise<void> | undefined;
     const close = () => {
       closing ??= new Promise<void>((resolve) => {
+        cleanup();
         server.close(() => {
-          if (repository) activeRepositories.delete(repository);
           resolve();
         });
         server.closeAllConnections();
-        service.closeQrSessions();
-        stopWatching();
       });
       return closing;
     };
     return { port: (server.address() as AddressInfo).port, server, close };
   } catch (error) {
     stopWatching();
-    if (repository) activeRepositories.delete(repository);
+    if (repository) releaseRepository(repository, owner);
     throw error;
   }
 };

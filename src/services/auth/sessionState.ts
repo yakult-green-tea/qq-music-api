@@ -91,16 +91,31 @@ export const createAuthSessionStore = (
   let repository = initialRepository;
   let closed = false;
   const sessions = new Map<string, AuthSession>();
+  let saving = false;
+  let saveAgain = false;
 
   const persist = (): void => {
     if (closed) return;
+    if (saving) {
+      saveAgain = true;
+      return;
+    }
+    saving = true;
     try {
-      repository.save(Array.from(sessions.values(), cloneAuthSession));
-    } catch (error) {
-      logger.warn('qq-auth.auth-session.save-failed', {
-        kind: repository.kind,
-        name: error instanceof Error ? error.name : 'Error',
-      });
+      do {
+        saveAgain = false;
+        try {
+          repository.save(Array.from(sessions.values(), cloneAuthSession));
+        } catch (error) {
+          logger.warn('qq-auth.auth-session.save-failed', {
+            kind: repository.kind,
+            name: error instanceof Error ? error.name : 'Error',
+          });
+        }
+      } while (saveAgain);
+    } finally {
+      saving = false;
+      saveAgain = false;
     }
   };
 
@@ -347,8 +362,8 @@ export const createStoredSessionResolver = (options: {
     issue: async (session) => {
       if (closed) throw new Error('QR login service is closed');
       const token = options.randomBytes(32).toString('hex');
-      store.set({ ...session, token });
       pendingIssues.add(token);
+      store.set({ ...session, token });
       return token;
     },
     acknowledgeIssue: (token) => {

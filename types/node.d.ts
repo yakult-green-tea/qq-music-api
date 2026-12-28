@@ -35,7 +35,7 @@ export interface QQMusicApiOptions {
   host?: string;
   /** 设备标识文件的路径，`null` 只放内存。不给就照 `QQ_AUTH_STATE_PATH`。 */
   deviceStatePath?: string | null;
-  /** 保存登录会话的仓库。不给就只放内存，关闭后要重新登录。 */
+  /** 保存登录会话的仓库。不给就只放内存，关闭后要重新登录；不能与根入口或其他实例共用。 */
   sessionRepository?: AuthSessionRepository;
   /** 开放还没用真实账号验证过的写入接口，默认关闭；不读环境变量。 */
   unverifiedWritesEnabled?: boolean;
@@ -48,6 +48,7 @@ export interface QQMusicApiOptions {
 export interface QQMusicApiInstance {
   /** 实际监听的端口。 */
   readonly port: number;
+  /** 直接关闭服务器也会停止扫码、停止旁听并释放会话仓库。 */
   readonly server: Server;
   /** 停止监听、断开连接并停止扫码；撤销已确认但未领取的登录，不再写会话仓库。可以重复调用。 */
   close(): Promise<void>;

@@ -39,6 +39,7 @@ import {
   type DeviceContextStore,
 } from './deviceContextStore';
 import type { AuthHttpClient } from './httpClient';
+import { MqttListenerClosedError } from './mqtt';
 import { QqDeviceBootstrapError, QqProtocolError, QrLoginServiceError } from './musicuProtocol';
 import { logQqCookies, logWechatQr } from './qrDiagnostics';
 import { createQqQrDriver, createWechatQrDriver } from './qrDrivers';
@@ -624,8 +625,9 @@ export class QrLoginServiceImpl implements QrLoginService {
     let stage: QrFailureStage = 'device-bootstrap';
     try {
       const device = this.deviceStore.get();
-      if (await ensureQimei(this.http, device, this.now())) this.deviceStore.persist();
+      const deviceChanged = await ensureQimei(this.http, device, this.now());
       if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
+      if (deviceChanged) this.deviceStore.persist();
       stage = 'session-bootstrap';
       await refreshAndroidSession(this.http, device);
       if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
@@ -715,7 +717,10 @@ export class QrLoginServiceImpl implements QrLoginService {
           timeoutMs: session.expiresAt - this.now(),
         });
         runtime.listener = listener;
-        void listener.done.catch((error) => this.failSession(session, error, 'mqtt-listener'));
+        void listener.done.catch((error) => {
+          if (!(error instanceof MqttListenerClosedError))
+            this.failSession(session, error, 'mqtt-listener');
+        });
         await listener.ready;
       } else {
         // A pull channel is scannable the moment the code exists. The self-driving loop it
@@ -725,6 +730,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       this.qrSessionStore.persist();
       return qr.imageUrl;
     } catch (error) {
+      if (error instanceof MqttListenerClosedError && session.imageUrl) return session.imageUrl;
       this.failSession(session, error, stage);
       throw new QrLoginServiceError(
         'Unable to create QR login',

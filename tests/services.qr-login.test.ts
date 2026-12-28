@@ -2803,3 +2803,71 @@ describe('QQ 音乐 App 扫码通道 qqmusic', () => {
     }
   });
 });
+
+describe('关闭时建码的 HTTP 回应', () => {
+  it.each([
+    ['连接中关闭后连上', 200],
+    ['连接中关闭后握手失败', 502],
+    ['等待 CONNACK 时关闭', 200],
+    ['收到 CONNACK 后关闭', 200],
+    ['等待 SUBACK 时关闭', 502],
+    ['正常订阅', 200],
+  ])('%s 返回 %i', async (phase, status) => {
+    let resolve!: (socket: import('../src/services/auth/mqtt').MqttSocket) => void;
+    let reject!: (error: Error) => void;
+    let handlers!: import('../src/services/auth/mqtt').MqttSocketHandlers;
+    let entered!: () => void;
+    const started = new Promise<void>((done) => {
+      entered = done;
+    });
+    const sent: number[] = [];
+    const connect: MqttConnect = (_url, _protocol, h) => {
+      handlers = h;
+      entered();
+      return new Promise((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+    };
+    const socket = {
+      send: (data: Uint8Array) => sent.push(data[0]),
+      close: () => handlers.close(),
+    };
+    const harness = createProtocolHarness({ mqttConnect: connect });
+    const key = await harness.service.createSession();
+    const { createApp } = await import('../src/node/createApp');
+    const request = (await import('supertest')).default;
+    const response = request(createApp({ service: harness.service }).callback())
+      .get(`/login/qr/create?key=${key}`)
+      .then((result) => result);
+    await started;
+    if (phase.startsWith('连接中')) {
+      harness.service.cancelSession(key);
+      if (phase.includes('握手失败')) reject(new Error('fixture handshake'));
+      else resolve(socket);
+    } else {
+      resolve(socket);
+      await settleMqttClose();
+      if (phase === '等待 CONNACK 时关闭') harness.service.cancelSession(key);
+      else {
+        handlers.message(Buffer.from([0x20, 3, 0, 0, 0]));
+        if (phase === '收到 CONNACK 后关闭')
+          queueMicrotask(() => harness.service.cancelSession(key));
+        else {
+          await settleMqttClose();
+          if (phase === '等待 SUBACK 时关闭') harness.service.cancelSession(key);
+          else handlers.message(Buffer.from([0x90, 4, 0, 1, 0, 0]));
+        }
+      }
+    }
+    expect((await response).status).toBe(status);
+    expect(sent).toEqual(
+      phase.startsWith('连接中')
+        ? []
+        : phase === '等待 CONNACK 时关闭' || phase === '收到 CONNACK 后关闭'
+          ? [0x10]
+          : [0x10, 0x82],
+    );
+    harness.service.closeQrSessions();
+  });
+});

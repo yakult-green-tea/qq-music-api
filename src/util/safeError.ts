@@ -178,6 +178,7 @@ const KNOWN_REASONS = new Set([
   'MQTT cookies missing login credential',
   'MQTT handshake failed',
   'MQTT handshake timeout',
+  'MQTT listener closed',
   'MQTT packet timeout',
   'MQTT redirect limit exceeded',
   'Malformed MQTT variable integer',

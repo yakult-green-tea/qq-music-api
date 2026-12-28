@@ -2,7 +2,7 @@
 
 ### 新功能
 
-- 新增嵌入入口 `@yakult-green-tea/qq-music-api/node`，用 `startQQMusicApi()` 启动：加载时不监听端口，可以指定端口、设备文件和会话仓库，同一进程能开多个，关掉后能再开；登录失败和登录事件可以用回调接收。用法见[使用文档](./docs/README.md#嵌入-node-或-electron)。原来加载根模块就启动的方式不变。
+- 新增嵌入入口 `@yakult-green-tea/qq-music-api/node`，用 `startQQMusicApi()` 启动：加载时不监听端口，可以指定端口、设备文件和会话仓库，同一进程能开多个，关掉后能再开；登录失败和登录事件可以用回调接收。用法见[使用文档](./docs/README.md#嵌入-node-或-electron)。直接关闭返回的 `server` 也会清理扫码和会话仓库；根入口与 `./node` 不能共用同一个仓库对象。原来加载根模块就启动的方式不变。
 
 ### 修复
 

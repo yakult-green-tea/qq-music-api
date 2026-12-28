@@ -74,3 +74,27 @@ it('关闭时撤销正在交付但尚未确认的 token', async () => {
   await issue;
   expect(saved).toEqual([]);
 });
+
+it.each(['先写入', '后写入'])('保存时同步关闭：%s 也不会留下 token', async (order) => {
+  let saved: any[] = [];
+  let triggered = false;
+  const repository = {
+    kind: 'fixture',
+    load: () => [],
+    save: (sessions: readonly any[]) => {
+      if (!triggered && sessions.length) {
+        triggered = true;
+        if (order === '先写入') saved = [...sessions];
+        resolver.close?.();
+        if (order === '后写入') saved = [...sessions];
+      } else saved = [...sessions];
+    },
+  };
+  const resolver = createStoredSessionResolver({
+    repository,
+    now: () => now,
+    randomBytes: (size) => Buffer.alloc(size, 3),
+  });
+  await resolver.issue({ credential, device: deviceFixture.device, expiresAt: now + 3600000 });
+  expect(saved).toEqual([]);
+});
