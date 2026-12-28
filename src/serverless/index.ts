@@ -3,13 +3,13 @@ import { loginChannels } from '../routes/operations/loginChannels';
 import { protectAccountWrite, refusedAccountWrite } from '../routes/operations/writeSafety';
 import { AUTH_HEADER_NAME, tokenFromCookieString } from '../routes/sessionToken';
 import { createMemoryDeviceContextRepository } from '../services/auth/deviceContextStore';
-import { playbackFallbackEnabledOf } from '../services/auth/playbackFallback';
 import {
   createQrLoginService,
   type QqQrRelay,
   type QrLoginService,
 } from '../services/auth/qrLogin';
 import { setLegacyHttpTransport } from '../services/httpTransport';
+import { playbackFallbackEnabledOf } from '../services/playback/playbackFallback';
 import { createFetchAuthHttpClient } from '../transport/fetchAuthHttpClient';
 import { createFetchLegacyTransport } from '../transport/fetchLegacyTransport';
 import { deriveAndroidDevice } from './derivedDevice';

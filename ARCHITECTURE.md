@@ -15,7 +15,11 @@
 | `src/serverless/` | 组装 Web 请求入口，提供 fetch 传输、sealed 会话和二维码状态转接 |
 | `src/routes/manifest.ts` | 记录路由名称、方法、路径、handler、密钥要求及 Explorer 分类 |
 | `src/routes/operations/` | 共用 handler：读取参数、调用业务、交出响应结果 |
-| `src/services/` | 登录、会话、曲库、推荐、播放和写入等业务处理 |
+| `src/services/` | 登录、会话、曲库、推荐、播放和写入等业务处理，按领域分文件夹 |
+| `src/services/auth/` | 扫码登录、会话、凭证和设备标识；登录服务也从这里调用 `playback/` 和 `library/` |
+| `src/services/playback/` | 取播放链接：普通、试听和加密三种取法，备用取法，以及选择 CDN |
+| `src/services/library/` | 登录后读取个人资料、歌单和收藏，以及读取时用到的凭证检查和刷新 |
+| `src/services/shared/` | 各领域共用的函数：带会话的 musicu 请求，把结果和错误转成新接口的回应 |
 | `src/protocol/` | 上游请求封装、响应校验、业务码登记、错误分类、播放提示规则，以及 HTTP 传输接口、超时和限流；送给上游的三种客户端身份（`clientProfiles.ts`）、播放文件名规则（`playbackFiles.ts`）和几种取播放链接办法的说明（`playbackSource.ts`）也在这里 |
 | `src/transport/` | 按协议层定义的传输接口提供 fetch 实现，以及两种 HTTP 客户端共用的 Cookie jar 和转址规则 |
 | `src/config/apiExplorer.ts`、`public/explorer/` | Explorer 元数据及调试页面 |
@@ -49,9 +53,16 @@ flowchart TD
 
 ### Node
 
-`src/app.ts` 在启动时选择旧曲库传输和会话持久化方式，安装正文解析、配置 Cookie、Explorer、静态资源、请求日志、CORS 和响应耗时中间件，然后挂载路由和 `allowedMethods()`。
+`src/node/createApp.ts` 建立 Koa 应用：安装正文解析、配置 Cookie、Explorer、静态资源、请求日志、CORS 和响应耗时中间件，然后挂载路由和 `allowedMethods()`。登录服务由调用方传入，建应用不监听端口。
 
-`src/node/router.ts` 按 manifest 的方法与路径注册 Koa 路由。`src/controllers/index.ts` 为共用路由生成 `operationController(handler)`，外层加 `withControllerLogging`。转接器读取参数、会话 token 和正文，`service()` 提供 Node 登录服务单例，handler 返回后再写回状态、响应头和正文。
+有两个启动方式共用它：
+
+| 入口 | 行为 |
+| --- | --- |
+| `src/app.ts`（根模块） | 加载即监听，端口、会话持久化读环境变量，用全局登录服务 |
+| `src/node/index.ts`（`./node`） | 调用 `startQQMusicApi()` 才监听，端口和存储由选项给，每个实例有自己的登录服务 |
+
+`src/node/router.ts` 按 manifest 的方法与路径注册 Koa 路由。`src/controllers/index.ts` 为共用路由生成 `operationController(handler)`，外层加 `withControllerLogging`。转接器读取参数、会话 token 和正文，`service()` 提供应用自带的登录服务，handler 返回后再写回状态、响应头和正文。
 
 少数路由需要 Node 专用转接：`qrCheck` 在登录成功时设置 Cookie，`logout` 清除 Cookie，`getMusicPlay` 补上匿名播放所需的 Node 配置。这些转接在 `nodeAdapters` 中指定。
 

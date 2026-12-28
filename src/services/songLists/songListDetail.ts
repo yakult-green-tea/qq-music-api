@@ -34,7 +34,7 @@ const ANONYMOUS_UNREADABLE_CODE = 10;
  */
 const PRIVACY_REJECTED_SUBCODE = 4000;
 
-/** 回应里有一张带标题的歌单，就不算被拒：判据与 Folia 读这条路由时一样，看 `cdlist[0].dissname`。 */
+/** 回应里有一张带标题的歌单，就不算被拒：判据与下游读这条路由时一样，看 `cdlist[0].dissname`。 */
 const hasReadablePlaylist = (response: Record<string, unknown>): boolean => {
   const first = Array.isArray(response.cdlist) ? dictionaryOf(response.cdlist[0]) : {};
   return typeof first.dissname === 'string' && first.dissname.trim() !== '';
@@ -81,7 +81,7 @@ const readPublicPlaylist = async (
  */
 /**
  * 读完整了：上游说没有更多，而且歌数正好等于总数。4000 改用凭据读时要求这样，不完整就保留原来的 4000，
- * 让调用方自己逐页读（Folia 就是）；`code 10` 的算法歌单照旧，不要求。
+ * 让调用方自己逐页读（已知下游就是）；`code 10` 的算法歌单照旧，不要求。
  */
 const isCompleteRead = (adapted: SongListDetailResponse): boolean => {
   const detail = adapted.cdlist[0];

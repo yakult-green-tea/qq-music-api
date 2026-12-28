@@ -13,12 +13,12 @@ import {
 import { validMediaIdOf } from '../../protocol/previewFile';
 import { logger } from '../../util/logger';
 import { type Dictionary, dictionaryOf, stringOf } from '../../util/values';
-import type { AuthHttpClient } from './httpClient';
-import { callMusicu } from './musicuProtocol';
+import type { AuthHttpClient } from '../auth/httpClient';
+import { callMusicu } from '../auth/musicuProtocol';
+import type { AuthSession } from '../auth/qrTypes';
 import { PREFERRED_STREAM_DOMAIN } from './playback';
 import { withBoundedPlaybackHttp } from './playbackFallback';
 import { encryptedEvKeyStrategy } from './playbackStrategies';
-import type { AuthSession } from './qrTypes';
 
 const streamUrlOf = (value: string, base?: string): URL | undefined => {
   if (!value || Array.from(value).some((character) => character <= ' ' || character === '\\'))

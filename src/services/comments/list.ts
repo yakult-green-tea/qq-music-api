@@ -8,7 +8,7 @@ import {
   objectOf,
   readAnonymousCgi,
 } from '../catalog/anonymous';
-import { okResult } from '../recommend/newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 
 const COMMENT_FIELDS = [
   'commentid',

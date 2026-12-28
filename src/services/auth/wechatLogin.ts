@@ -46,7 +46,7 @@ const JPEG_MAGIC = 'ffd8ff';
  */
 export const WECHAT_DEFAULT_POLL_BUDGET_MS = 15_000;
 /**
- * Bounds for `QQ_WECHAT_POLL_BUDGET_MS`. The upper one stays under the 20 s a client such as Folia
+ * Bounds for `QQ_WECHAT_POLL_BUDGET_MS`. The upper one stays under the 20 s a known client
  * gives a login request before it calls it unanswered.
  */
 export const WECHAT_POLL_BUDGET_MIN_MS = 1000;

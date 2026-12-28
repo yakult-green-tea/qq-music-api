@@ -1,10 +1,10 @@
 import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import { dictionaryOf } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 import { exactObjectOf } from '../user/writeInput';
 import { blacklistResult, blacklistStyleOptionsResult } from './blacklistReads';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
 
 // 受控分类写入：只写选中目标、一次发送；首屏存在可确认，首屏未见不能推成完整移除。
 type Kind = 'song' | 'singer' | 'style';

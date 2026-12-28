@@ -1,10 +1,9 @@
-import type { EncryptedPlaybackQuality } from '../../protocol/playbackFiles';
 import { QqApiError } from '../../protocol/errors';
+import type { EncryptedPlaybackQuality } from '../../protocol/playbackFiles';
 import { AuthCredentialRejectedError } from '../../util/authError';
 import { logger } from '../../util/logger';
 import { RequestRejectedError } from '../../util/requestError';
 import { type Dictionary, dictionaryOf, identifierOf, stringOf } from '../../util/values';
-import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import {
   type AuthenticatedSongListDetailOptions,
   authSessionExpiryAt,
@@ -21,7 +20,12 @@ import {
   refreshLoginCredential,
   validateWechatCredential,
   withCredentialRejectionMapped,
-} from './authenticatedReads';
+} from '../library/authenticatedReads';
+import { getEncryptedPlayUrls } from '../playback/encryptedPlayback';
+import { getAuthenticatedPlayUrls } from '../playback/playback';
+import { withBoundedPlaybackHttp } from '../playback/playbackFallback';
+import { createStreamUrlProbe, StreamCdnSelector } from '../playback/streamCdnSelector';
+import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
 import { ensureQimei, refreshAndroidSession } from './bootstrap';
 import {
   exchangeAppCredential,
@@ -34,11 +38,9 @@ import {
   createMemoryDeviceContextRepository,
   type DeviceContextStore,
 } from './deviceContextStore';
-import { getEncryptedPlayUrls } from './encryptedPlayback';
 import type { AuthHttpClient } from './httpClient';
+import { MqttListenerClosedError } from './mqtt';
 import { QqDeviceBootstrapError, QqProtocolError, QrLoginServiceError } from './musicuProtocol';
-import { getAuthenticatedPlayUrls } from './playback';
-import { withBoundedPlaybackHttp } from './playbackFallback';
 import { logQqCookies, logWechatQr } from './qrDiagnostics';
 import { createQqQrDriver, createWechatQrDriver } from './qrDrivers';
 import {
@@ -54,6 +56,7 @@ import {
   DEFAULT_LOGIN_CHANNEL,
   isMqttLoginChannel,
   type LegacyQrLoginChannel,
+  type LoginFailureReport,
   NODE_RUNTIME_CAPABILITIES,
   normalizeLoginChannel,
   type PlaybackOptions,
@@ -82,7 +85,6 @@ import {
   unavailableHttpClient,
   unavailableListen,
 } from './sessionState';
-import { createStreamUrlProbe, StreamCdnSelector } from './streamCdnSelector';
 import {
   MAX_CONSECUTIVE_POLL_ERRORS,
   WECHAT_DEFAULT_POLL_BUDGET_MS,
@@ -126,6 +128,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   private readonly random: (size: number) => Buffer;
   private readonly capabilities: RuntimeCapabilities;
   private readonly checkBudgetMs: number;
+  private readonly onLoginFailure?: QrLoginDependencies['onLoginFailure'];
   private readonly drivers: Partial<Record<QrLoginChannel, QrChannelDriver>>;
   private readonly qrSessionStore: QrSessionStore;
   private readonly qrRuntimes = new Map<string, QrSessionRuntime>();
@@ -139,6 +142,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   private readonly sessionResolver: SessionResolver;
   private readonly deviceStore: DeviceContextStore;
   private creatingSession = false;
+  private closed = false;
   private nextQrAllowedAt = 0;
   private lastQrFailure?: QrFailureDetails;
 
@@ -155,6 +159,7 @@ export class QrLoginServiceImpl implements QrLoginService {
     this.random = dependencies.randomBytes ?? randomBytesNeutral;
     this.capabilities = dependencies.capabilities ?? NODE_RUNTIME_CAPABILITIES;
     this.checkBudgetMs = dependencies.checkBudgetMs ?? WECHAT_DEFAULT_POLL_BUDGET_MS;
+    this.onLoginFailure = dependencies.onLoginFailure;
     this.deviceStore = createDeviceContextStore(
       dependencies.deviceRepository ?? createMemoryDeviceContextRepository(),
     );
@@ -299,6 +304,7 @@ export class QrLoginServiceImpl implements QrLoginService {
    */
   private failBootstrap(error: unknown, stage: QrFailureStage): QrLoginServiceError {
     if (error instanceof QrLoginServiceError) return error;
+    this.reportFailure({ kind: 'bootstrap', stage, error });
     const bootstrap = error instanceof QqDeviceBootstrapError ? error : null;
     const protocol = error instanceof QqProtocolError ? error : null;
     const diagnostics = qrFailureDetailsOf(error, stage);
@@ -322,8 +328,19 @@ export class QrLoginServiceImpl implements QrLoginService {
     );
   }
 
+  private reportFailure(failure: LoginFailureReport): void {
+    try {
+      const result = this.onLoginFailure?.(failure);
+      void Promise.resolve(result).catch(() => undefined);
+    } catch {
+      // 宿主的诊断出错不影响登录。
+    }
+  }
+
   private failSession(session: QrSessionRecord, error: unknown, stage: QrFailureStage): void {
     if (terminalState(session.state)) return;
+    const { channel, state } = session;
+    this.reportFailure({ kind: 'session', stage, channel, state, error });
     session.state = 'failed';
     Object.assign(session, qrFailureDetailsOf(error, stage, session.channel));
     session.retryAfterMs = this.backoff(session);
@@ -461,6 +478,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       this.discardUndelivered(session, token, 'canceled');
       return;
     }
+    this.sessionResolver.acknowledgeIssue?.(token);
     session.authToken = token;
     session.failureStage = undefined;
     session.failureReason = undefined;
@@ -568,6 +586,7 @@ export class QrLoginServiceImpl implements QrLoginService {
   public async createSession(
     channel: QrLoginChannel | LegacyQrLoginChannel = DEFAULT_LOGIN_CHANNEL,
   ): Promise<string> {
+    if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
     // Normalizing here rather than deeper in is what keeps the legacy alias a boundary concern:
     // every field, log and comparison below this line only ever sees a canonical channel.
     const loginChannel = normalizeLoginChannel(channel);
@@ -606,9 +625,12 @@ export class QrLoginServiceImpl implements QrLoginService {
     let stage: QrFailureStage = 'device-bootstrap';
     try {
       const device = this.deviceStore.get();
-      if (await ensureQimei(this.http, device, this.now())) this.deviceStore.persist();
+      const deviceChanged = await ensureQimei(this.http, device, this.now());
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
+      if (deviceChanged) this.deviceStore.persist();
       stage = 'session-bootstrap';
       await refreshAndroidSession(this.http, device);
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
       this.deviceStore.persist();
       const key = this.random(24).toString('hex');
       this.qrSessionStore.set({
@@ -621,6 +643,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       logger.info('qq-auth.qr-session-created', { loginChannel });
       return key;
     } catch (error) {
+      if (this.closed) throw new QrLoginServiceError('QR login service is closed', 503);
       throw this.failBootstrap(error, stage);
     } finally {
       this.creatingSession = false;
@@ -645,6 +668,19 @@ export class QrLoginServiceImpl implements QrLoginService {
     logger.info('qq-auth.qr-session-canceled', { loginChannel: session.channel });
   }
 
+  public closeQrSessions(): void {
+    this.closed = true;
+    for (const session of this.qrSessionStore.values()) {
+      if (session.state === 'confirmed') {
+        const claim = this.claims.get(session.key);
+        if (claim && !claim.delivered)
+          this.discardUndelivered(session, session.authToken, 'canceled');
+        this.dropSession(session);
+      } else this.cancelSession(session.key);
+    }
+    this.sessionResolver.close?.();
+  }
+
   private sessionHttp(session: QrSessionRecord): AuthHttpClient {
     const runtime = this.runtimeFor(session);
     if (!runtime.http) runtime.http = this.createSessionHttp();
@@ -661,6 +697,7 @@ export class QrLoginServiceImpl implements QrLoginService {
     let stage: QrFailureStage = 'qr-create';
     try {
       const qr = await runtime.driver.createQr(session);
+      if (this.qrSessionStore.get(key) !== session) return qr.imageUrl;
       session.identifier = qr.identifier;
       if (isMqttLoginChannel(session.channel)) session.qrcodeId = qr.identifier;
       session.imageUrl = qr.imageUrl;
@@ -680,7 +717,10 @@ export class QrLoginServiceImpl implements QrLoginService {
           timeoutMs: session.expiresAt - this.now(),
         });
         runtime.listener = listener;
-        void listener.done.catch((error) => this.failSession(session, error, 'mqtt-listener'));
+        void listener.done.catch((error) => {
+          if (!(error instanceof MqttListenerClosedError))
+            this.failSession(session, error, 'mqtt-listener');
+        });
         await listener.ready;
       } else {
         // A pull channel is scannable the moment the code exists. The self-driving loop it
@@ -690,6 +730,7 @@ export class QrLoginServiceImpl implements QrLoginService {
       this.qrSessionStore.persist();
       return qr.imageUrl;
     } catch (error) {
+      if (error instanceof MqttListenerClosedError && session.imageUrl) return session.imageUrl;
       this.failSession(session, error, stage);
       throw new QrLoginServiceError(
         'Unable to create QR login',

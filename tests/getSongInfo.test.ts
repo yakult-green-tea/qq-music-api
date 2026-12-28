@@ -26,7 +26,7 @@ const songCall = (param: Record<string, unknown>) => ({
 describe.each(CATALOG_RUNTIMES)('GET /getSongInfo (%s)', (runtime) => {
   const upstream = useCatalogUpstream(runtime);
 
-  it('passes the upstream reply through unchanged for the path form Folia uses', async () => {
+  it('passes the upstream reply through unchanged for the path form clients use', async () => {
     upstream.respond(songinfo);
 
     const result = await callRoute(runtime, '/getSongInfo/fixture-song-a/42');
@@ -59,7 +59,7 @@ describe.each(CATALOG_RUNTIMES)('GET /getSongInfo (%s)', (runtime) => {
     expect(upstream.calls).toEqual([songCall({ song_mid: 'invalid_!@#', song_id: '' })]);
   });
 
-  // Folia reads `response.songinfo.data.track_info`; an upstream rejection stays inside a 200 body.
+  // The client reads `response.songinfo.data.track_info`; an upstream rejection stays inside a 200 body.
   it('keeps an upstream rejection inside a 200 body', async () => {
     const rejected = { code: 0, songinfo: { code: 104003, data: {} } };
     upstream.respond(rejected);

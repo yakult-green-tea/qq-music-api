@@ -4,10 +4,10 @@ import vm from 'node:vm';
 
 const root = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const run = (args: string[], status = 0) => {
+const run = (args: string[], status = 0, script = 'build-images.js') => {
   const calls: string[][] = [];
-  const processStub = { argv: ['node', 'build-images.js', ...args], exitCode: 0 };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'scripts/build-images.js'), 'utf8'), {
+  const processStub = { argv: ['node', script, ...args], env: {}, exitCode: 0 };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'scripts', script), 'utf8'), {
     require: (name: string) => {
       if (name === '../package.json') return pkg;
       if (name === 'child_process' || name === 'node:child_process')
@@ -57,6 +57,23 @@ describe('Docker commands', () => {
   });
   it('Docker failure is returned to npm', () => {
     expect(run(['local'], 7).exitCode).toBe(7);
+  });
+  it('run forwards stop signals and mounts the given volume', () => {
+    expect(run(['state:/app/.auth-state'], 0, 'run-images.js').calls).toEqual([
+      [
+        'docker',
+        'run',
+        '-d',
+        '--init',
+        '--name',
+        'qq-music-api',
+        '-p',
+        '3200:3200',
+        '-v',
+        'state:/app/.auth-state',
+        `qq-music-api:${pkg.version}`,
+      ],
+    ]);
   });
   it('build command has no automatic remote action and run persists state', () => {
     expect(pkg.scripts['build:remote-images']).toBeUndefined();

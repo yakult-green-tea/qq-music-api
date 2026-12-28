@@ -1,4 +1,4 @@
-import { StreamCdnSelector, type StreamUrlProbe } from '../src/services/auth/streamCdnSelector';
+import { StreamCdnSelector, type StreamUrlProbe } from '../src/services/playback/streamCdnSelector';
 
 describe('StreamCdnSelector', () => {
   it('selects the fastest compatible dispatched CDN and ignores untrusted hosts', async () => {

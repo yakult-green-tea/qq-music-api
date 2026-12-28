@@ -15,7 +15,7 @@ if (cookieList.length) {
 
 export const defaultConfig: Partial<AppConfig> = {
   server: {
-    port: parseInt(process.env.PORT || '3200', 10),
+    port: 3200,
     cors: {
       exposeHeaders: ['WWW-Authenticate', 'Server-Authorization'],
       maxAge: 5,

@@ -32,6 +32,7 @@ describe('Node WeChat checks through the existing HTTP controller', () => {
     const options = await upstream.options('check', { channel: 'wechat' });
     await options.beforeEachLeg?.();
     const host = new Koa();
+    host.context.qqLoginService = await options.service!();
     const router = new Router();
     router.get('/login/qr/check', qrCheckOperationController);
     host.use(router.routes());
@@ -244,6 +245,7 @@ describe.each(CATALOG_RUNTIMES)('/login/qr/check 共用处理与真实宿主契�
       const call = async (controller: (ctx: Koa.Context) => Promise<void>) => {
         await options.beforeEachLeg!();
         const host = new Koa();
+        host.context.qqLoginService = await options.service!();
         host.proxy = fixture.secure;
         if (fixture.signed) host.keys = ['fixture-cookie-signing-key'];
         const router = new Router();

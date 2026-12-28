@@ -160,6 +160,8 @@ const SAFE_NAMES = new Set([
  * 地址、凭证或调用方输入。新增固定文字时要登记，`tests/safeError.reasons.test.ts` 会扫描 src 检查。
  */
 const KNOWN_REASONS = new Set([
+  '会话仓库正在被其他实例使用',
+  '未注入登录服务',
   'A session secret is required',
   'A session secret is required to open state',
   'A session secret is required to seal state',
@@ -176,6 +178,7 @@ const KNOWN_REASONS = new Set([
   'MQTT cookies missing login credential',
   'MQTT handshake failed',
   'MQTT handshake timeout',
+  'MQTT listener closed',
   'MQTT packet timeout',
   'MQTT redirect limit exceeded',
   'Malformed MQTT variable integer',
@@ -199,6 +202,7 @@ const KNOWN_REASONS = new Set([
   'QQ auth redirect limit exceeded',
   'QQ auth request rejected a redirect',
   'QR login is temporarily backed off',
+  'QR login service is closed',
   'QR session cannot create another code',
   'QR session has no upstream QR after createQr()',
   'QR session not found or expired',
@@ -220,6 +224,7 @@ const KNOWN_REASONS = new Set([
   'Unable to create QR login',
   'Unable to start QR login',
   'Unrecognised WeChat QR status',
+  'Legacy upstream request failed',
   'Unsupported MQTT WebSocket payload',
   'uid must be the logged-in account',
   'WeChat QR response is not a PNG/JPEG image',

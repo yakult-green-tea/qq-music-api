@@ -70,6 +70,13 @@ module.exports = {
       },
     },
     {
+      name: 'node-entry-isolation',
+      comment: '新入口不能加载旧入口、全局单例或旧端口配置',
+      severity: 'error',
+      from: { path: '^src/node/(index|createApp)\\.ts$' },
+      to: { path: '^src/(app\\.ts|services/auth/qrLogin\\.node\\.ts|node/legacyPort\\.ts)$', reachable: true },
+    },
+    {
       name: 'no-circular',
       comment: '文件之间不能循环依赖',
       severity: 'error',

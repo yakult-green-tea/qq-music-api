@@ -6,9 +6,9 @@ import { defaultTokenBucket } from '../../protocol/tokenBucket';
 import { createFetchCgiTransport } from '../../transport/fetchCgi';
 import { dictionaryOf, isDictionary } from '../../util/values';
 import { type AuthSession, credentialCookieHeader } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 import { exactObjectOf } from '../user/writeInput';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
 
 // 私人 FM 与每日30首共用的音乐偏好：读官方偏好页首屏数据里的当前分值。
 // 只找唯一一处明确的 JSON 赋值，有界地截取、解析，不执行页面脚本，也不回传页面里的歌曲。
@@ -109,7 +109,8 @@ const readProfiles = async (session: AuthSession, http: CgiTransport): Promise<P
   const page = firstPageData(await readPage(session, http));
   if (!isDictionary(page) || !Number.isSafeInteger(page.code))
     throw new QqApiError('invalid-response');
-  if (page.code !== 0)
+  // 页面的 code 是效期：0 生效中，1 已过期（上次调节起 30 天）；过期时分值照样给。
+  if (page.code !== 0 && page.code !== 1)
     throw normalizeQqFailure(
       { source: 'business', upstreamCode: page.code as number },
       { operation: OPERATION },

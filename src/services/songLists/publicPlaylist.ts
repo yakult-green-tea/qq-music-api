@@ -58,7 +58,7 @@ const logNotRewritten = (reason: string, pages: number, items: number, total?: n
 /**
  * 每一页都核对过（里层码为 0、歌单 id 对得上、`dir_show` 为 1）、而且**整张读完、歌数正好等于总数**才返回改写成
  * 旧 CGI 形状的结果；歌单 id 不是正整数、哪一页核对不过、超过页数上限、哪一页歌数不是预期的、整页重复、
- * 总数不是非负整数，都返回 `null`，让调用方保留原回应（Folia 自己还有逐页的回退）。上游拒绝或连不上会抛错，同样交给调用方。
+ * 总数不是非负整数，都返回 `null`，让调用方保留原回应（下游自己还有逐页的回退）。上游拒绝或连不上会抛错，同样交给调用方。
  */
 export const readPublicSongListDetail = async (
   disstid: string,

@@ -3,7 +3,7 @@ import { QqApiError, toNewRouteErrorResponse } from '../../protocol/errors';
 import { createMusicuClient } from '../../protocol/musicu';
 import { createFetchTransport } from '../../transport/fetch';
 import { anonymousResult, integerOf, objectOf } from '../catalog/anonymous';
-import { okResult } from '../recommend/newRouteResult';
+import { okResult } from '../shared/newRouteResult';
 
 /** 每首一个 RPC，同一匿名 HTTP 批次；不去重、不重排、不自动重试。 */
 export const songBatchResult = (raw: unknown) =>

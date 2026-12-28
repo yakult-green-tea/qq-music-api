@@ -141,6 +141,26 @@ describe.each(CATALOG_RUNTIMES)('recommendation preference writes: %s', (runtime
     });
   });
 
+  it.each([
+    0, 1,
+  ])('writes once and verifies expired scores when readback code is %s', async (code) => {
+    pages = [{ body: page(BEFORE, 1) }, { body: page(AFTER, code) }];
+    const result = await call(UPDATE);
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({ writeAttempted: true, verified: true });
+    expect(writes()).toHaveLength(1);
+    expect(ssrReads).toBe(2);
+  });
+
+  it('does not write when expired scores already match', async () => {
+    pages = [{ body: page(BEFORE, 1) }];
+    const result = await call({ profiles: [{ key: '10008', score: 50 }] });
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({ writeAttempted: false, verified: true });
+    expect(writes()).toEqual([]);
+    expect(ssrReads).toBe(1);
+  });
+
   it('reports an unconfirmed readback without claiming success or writing again', async () => {
     pages = [{ body: page(BEFORE) }, { body: page(BEFORE) }];
     const result = await call(UPDATE);

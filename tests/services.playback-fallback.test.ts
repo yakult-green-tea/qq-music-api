@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { getAuthenticatedPlaybackSources } from '../src/services/auth/playback';
+import { getAuthenticatedPlaybackSources } from '../src/services/playback/playback';
 import {
   PLAYBACK_FALLBACK_CANDIDATES,
   type PlaybackFallbackCandidate,
   type PlaybackFallbackOptions,
   playbackFallbackEnabledOf,
-} from '../src/services/auth/playbackFallback';
-import { StreamCdnSelector } from '../src/services/auth/streamCdnSelector';
+} from '../src/services/playback/playbackFallback';
+import { StreamCdnSelector } from '../src/services/playback/streamCdnSelector';
 import type { AuthHttpClient } from '../src/transport/httpClientTypes';
 import { logger } from '../src/util/logger';
 import deviceFixture from './fixtures/contracts/device-v1.json';
@@ -531,7 +531,7 @@ describe('备援开关', () => {
   });
 
   it('Node 与 serverless 两个宿主都用同一个判断', () => {
-    for (const file of ['../src/services/auth/qrLogin.node.ts', '../src/serverless/index.ts']) {
+    for (const file of ['../src/services/auth/nodeLoginService.ts', '../src/serverless/index.ts']) {
       const source = readFileSync(resolve(__dirname, file), 'utf8');
       expect(source).toContain('playbackFallbackEnabledOf(');
     }

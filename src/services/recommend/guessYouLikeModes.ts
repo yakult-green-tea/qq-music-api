@@ -1,8 +1,8 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 // 猜你喜欢（id 99）的单选听歌模式目录；只读 RadioConfig，不写设置，也不解释状态、时间字段的含义。
 const MAX_ITEMS = 256;

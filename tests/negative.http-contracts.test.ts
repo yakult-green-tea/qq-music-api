@@ -140,6 +140,7 @@ describe.each(['node', 'serverless'] as const)('negative HTTP baselines: %s', (r
             session,
           );
     setLegacyHttpTransport(createAxiosLegacyTransport());
+    app.context.qqLoginService = mockNodeService;
     app.silent = true;
     call = async (path) => {
       if (runtime === 'node') {

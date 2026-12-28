@@ -99,6 +99,14 @@ export const createFetchLegacyTransport = (
         signal: withDeadline(config.signal as AbortSignal | undefined, defaultBudgetMs),
       });
 
+      // 和 axios 一样，非 2xx 算失败；正文不读也不带出去，只留状态码。
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw Object.assign(new Error('Legacy upstream request failed'), {
+          response: { status: response.status },
+        });
+      }
+
       const text = await response.text();
       let data: unknown = text;
       // The catalog endpoints answer with JSON, and several wrap it in a JSONP callback. Parsing

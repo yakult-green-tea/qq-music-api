@@ -14,33 +14,32 @@ const OFFLINE_SETUP = `${ROOT_DIR_TOKEN}/tests/helpers/offlineNetwork.cjs`;
 
 const PROMOTED_ROUTE_TESTS = ['getLyric.test.ts'];
 
-/** Folia calls these routes, so their tests stay in the default suite as upstream-stubbed contracts. */
-const FOLIA_ROUTE_TESTS = [
+/** Known clients call these routes, so their tests stay in the default suite as upstream-stubbed contracts. */
+const DOWNSTREAM_ROUTE_TESTS = [
   'getSingerAlbum.test.ts',
   'getSingerHotsong.test.ts',
   'getSongInfo.test.ts',
 ];
 
 /**
- * Folia 会调用的路由（folia-major `950e0209` 的 qqTransport.ts，51 条；后来 QQ 音源加了替代歌曲 /song/replacement），每条对应 test:contracts 里
- * 守着它回包形状的测试。Folia 加了新路由，就在这里加一行，并把测试放进 test:contracts。
+ * 已知下游会调用的路由（52 条），每条对应 test:contracts 里守着它回包形状的测试。下游加了新路由，就在这里加一行，并把测试放进 test:contracts。
  * 值是 [测试文件, 文件里要出现的路径写法]；路径是拼出来的才另写。
  */
-const FOLIA_ROUTE_CONTRACTS: Record<string, [string, string?]> = {
-  '/getAlbumInfo': ['tests/folia.http-contracts.test.ts'],
+const DOWNSTREAM_ROUTE_CONTRACTS: Record<string, [string, string?]> = {
+  '/getAlbumInfo': ['tests/downstream.http-contracts.test.ts'],
   '/getMusicPlay': ['tests/operations.music-play-retry.test.ts'],
   '/getSingerAlbum': ['tests/getSingerAlbum.test.ts'],
   '/getSingerHotsong': ['tests/getSingerHotsong.test.ts'],
-  '/getSongInfo': ['tests/folia.http-contracts.test.ts'],
-  '/getSongListDetail': ['tests/folia.http-contracts.test.ts'],
+  '/getSongInfo': ['tests/downstream.http-contracts.test.ts'],
+  '/getSongListDetail': ['tests/downstream.http-contracts.test.ts'],
   '/login/channels': ['tests/operations.login-channels.test.ts'],
-  '/login/qr/cancel': ['tests/folia.http-contracts.test.ts'],
-  '/login/qr/check': ['tests/folia.login-contracts.test.ts'],
-  '/login/qr/create': ['tests/folia.login-contracts.test.ts'],
-  '/login/qr/key': ['tests/folia.login-contracts.test.ts'],
+  '/login/qr/cancel': ['tests/downstream.http-contracts.test.ts'],
+  '/login/qr/check': ['tests/downstream.login-contracts.test.ts'],
+  '/login/qr/create': ['tests/downstream.login-contracts.test.ts'],
+  '/login/qr/key': ['tests/downstream.login-contracts.test.ts'],
   '/login/refresh': ['tests/login.refresh.routes.test.ts'],
-  '/login/status': ['tests/folia.http-contracts.test.ts'],
-  '/logout': ['tests/folia.http-contracts.test.ts'],
+  '/login/status': ['tests/downstream.http-contracts.test.ts'],
+  '/logout': ['tests/downstream.http-contracts.test.ts'],
   '/radio/list': ['tests/radio.routes.test.ts'],
   '/radio/tracks': ['tests/radio.routes.test.ts'],
   '/recommend/categories': ['tests/recommend-catalog.routes.test.ts'],
@@ -48,7 +47,7 @@ const FOLIA_ROUTE_CONTRACTS: Record<string, [string, string?]> = {
   '/recommend/feed': ['tests/recommend-feed.routes.test.ts'],
   '/recommend/new-albums': ['tests/recommend-new-albums.routes.test.ts'],
   '/recommend/new-songs': ['tests/recommend-catalog.routes.test.ts'],
-  '/recommend/playlists': ['tests/folia.http-contracts.test.ts'],
+  '/recommend/playlists': ['tests/downstream.http-contracts.test.ts'],
   '/recommend/radar': ['tests/recommend-radar.routes.test.ts'],
   '/recommend/toplist': ['tests/recommend-toplists.routes.test.ts'],
   '/recommend/toplists': ['tests/recommend-toplists.routes.test.ts'],
@@ -56,21 +55,21 @@ const FOLIA_ROUTE_CONTRACTS: Record<string, [string, string?]> = {
   '/song/replacement': ['tests/song-replacement.routes.test.ts'],
   '/song/similar': ['tests/song-relations.routes.test.ts'],
   '/user/album/subscribe': ['tests/album.subscribe.routes.test.ts'],
-  '/user/albums': ['tests/folia.http-contracts.test.ts'],
+  '/user/albums': ['tests/downstream.http-contracts.test.ts'],
   '/user/blacklist/add': ['tests/blacklist.write.routes.test.ts'],
   '/user/cloud': ['tests/user-cloud.routes.test.ts'],
   '/user/daily-songs': ['tests/daily-songs.routes.test.ts'],
   '/user/daily-songs/history': ['tests/daily-history.routes.test.ts'],
   '/user/daily-songs/history/dates': ['tests/daily-history.routes.test.ts'],
-  '/user/detail': ['tests/folia.http-contracts.test.ts'],
+  '/user/detail': ['tests/downstream.http-contracts.test.ts'],
   '/user/guess-you-like': ['tests/recommend.routes.test.ts'],
   '/user/guess-you-like/modes': ['tests/guess-you-like.modes.routes.test.ts'],
   '/user/guess-you-like/tracks': ['tests/guess-you-like.mode-tracks.routes.test.ts'],
-  '/user/liked-songs': ['tests/folia.http-contracts.test.ts'],
+  '/user/liked-songs': ['tests/downstream.http-contracts.test.ts'],
   '/user/listening-rank': ['tests/user.listening-rank.routes.test.ts'],
   '/user/personal-fm': ['tests/recommend-radar.routes.test.ts'],
-  '/user/playlist': ['tests/folia.http-contracts.test.ts'],
-  '/user/playlist-detail': ['tests/folia.http-contracts.test.ts'],
+  '/user/playlist': ['tests/downstream.http-contracts.test.ts'],
+  '/user/playlist-detail': ['tests/downstream.http-contracts.test.ts'],
   '/user/playlist/create': ['tests/playlist.management.routes.test.ts', '/user/playlist/${'],
   '/user/playlist/subscribe': ['tests/subscriptions.routes.test.ts'],
   '/user/playlist/tracks': ['tests/playlist.track-writes.routes.test.ts'],
@@ -115,7 +114,7 @@ describe('default test suite layout', () => {
 
   const defaultSuiteFiles = () => listTests(path.join(ROOT, 'tests'));
 
-  it('runs the expanded Folia contracts offline in both commands', () => {
+  it('runs the expanded downstream contracts offline in both commands', () => {
     const contracts = packageScripts()['test:contracts'];
     expect(contracts).toContain('--setupFilesAfterEnv ./tests/helpers/offlineNetwork.cjs');
     for (const file of [
@@ -130,8 +129,8 @@ describe('default test suite layout', () => {
       'tests/song.like.routes.test.ts',
       'tests/album.subscribe.routes.test.ts',
       'tests/search.routes.test.ts',
-      'tests/folia.login-contracts.test.ts',
-      'tests/folia.wiring-contracts.test.ts',
+      'tests/downstream.login-contracts.test.ts',
+      'tests/downstream.wiring-contracts.test.ts',
       'tests/operations.music-play-preview.test.ts',
       'tests/operations.login-channels.test.ts',
       'tests/login.refresh.routes.test.ts',
@@ -148,10 +147,10 @@ describe('default test suite layout', () => {
     }
   });
 
-  it('Folia 用到的每条路由都有 test:contracts 里的测试守着', () => {
+  it('下游用到的每条路由都有 test:contracts 里的测试守着', () => {
     const contracts = packageScripts()['test:contracts'].split(' ');
-    expect(Object.keys(FOLIA_ROUTE_CONTRACTS)).toHaveLength(52);
-    for (const [route, [file, needle = route]] of Object.entries(FOLIA_ROUTE_CONTRACTS)) {
+    expect(Object.keys(DOWNSTREAM_ROUTE_CONTRACTS)).toHaveLength(52);
+    for (const [route, [file, needle = route]] of Object.entries(DOWNSTREAM_ROUTE_CONTRACTS)) {
       expect({ route, inContracts: contracts.includes(file) }).toEqual({
         route,
         inContracts: true,
@@ -169,8 +168,8 @@ describe('default test suite layout', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps the Folia route tests in the default suite', () => {
-    for (const name of FOLIA_ROUTE_TESTS)
+  it('keeps the downstream route tests in the default suite', () => {
+    for (const name of DOWNSTREAM_ROUTE_TESTS)
       expect(fs.existsSync(path.join(ROOT, 'tests', name))).toBe(true);
   });
 

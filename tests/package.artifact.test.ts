@@ -39,6 +39,7 @@ const run = (command: string, args: string[], cwd: string): string =>
 const runInNode = (
   source: string,
   listen = false,
+  env: Record<string, string> = {},
 ): { status: number; stdout: string; stderr: string } => {
   const scriptPath = path.join(fixture, `probe-${Math.random().toString(36).slice(2)}.mjs`);
   fs.writeFileSync(scriptPath, source, 'utf8');
@@ -63,6 +64,7 @@ const runInNode = (
           QQ_AUTH_SESSION_PATH: '',
           QQ_SESSION_SECRET: '',
           QQ_SESSION_SECRET_PREVIOUS: '',
+          ...env,
         },
       },
     );
@@ -134,6 +136,55 @@ describe('published artifact', () => {
     expect(fs.existsSync(path.join(installed, 'dist-esm/src/serverless/index.js'))).toBe(true);
     expect(fs.existsSync(path.join(installed, 'dist-esm/src/serverless/mqtt.js'))).toBe(true);
     expect(fs.existsSync(path.join(installed, 'types/root.d.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(installed, 'dist/src/node/index.js'))).toBe(true);
+    expect(fs.existsSync(path.join(installed, 'types/node.d.ts'))).toBe(true);
+  });
+
+  // 宿主进程的 PORT 与我们无关：不能监听它，它的值不对也不能把宿主带着一起退出。
+  it.each([
+    ['import', `const { startQQMusicApi } = await import('@yakult-green-tea/qq-music-api/node');`],
+    [
+      'require',
+      `import { createRequire } from 'node:module';
+       const { startQQMusicApi } = createRequire(import.meta.url)('@yakult-green-tea/qq-music-api/node');`,
+    ],
+  ])('./node by %s starts only when asked, twice, and exits cleanly after close', (_name, load) => {
+    const result = runInNode(
+      `
+      ${load}
+      const sockets = () => process.getActiveResourcesInfo().filter((name) => /TCP|Server/.test(name));
+      const idle = sockets().length === 0;
+      const options = { deviceStatePath: null };
+      const [one, two] = [await startQQMusicApi(options), await startQQMusicApi(options)];
+      const read = async ({ port }) => (await fetch('http://127.0.0.1:' + port + '/login/channels')).status;
+      const statuses = [await read(one), await read(two)];
+      const explorer = (await fetch('http://127.0.0.1:' + one.port + '/explorer/index.html')).status;
+      await Promise.all([one.close(), two.close()]);
+      console.log(JSON.stringify({ idle, differentPorts: one.port !== two.port, statuses, explorer }));
+    `,
+      true,
+      { PORT: 'not-a-port' },
+    );
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout.trim())).toEqual({
+      idle: true,
+      differentPorts: true,
+      statuses: [200, 200],
+      explorer: 200,
+    });
+  });
+
+  it('the root entry still refuses an invalid port with exit code 1', () => {
+    const result = runInNode(
+      `import { createRequire } from 'node:module';
+       createRequire(import.meta.url)('@yakult-green-tea/qq-music-api');
+       console.log('started');`,
+      true,
+      { PORT: 'not-a-port' },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stdout).not.toContain('started');
   });
 
   it('should keep the root entry resolvable by require, which is Electron lifeline', () => {
@@ -460,6 +511,7 @@ describe('published artifact', () => {
       import { configureAuthSessionRepository, server } from '@yakult-green-tea/qq-music-api';
       import handler, { handleRequest, type QqQrRelay, type QrEvent } from '@yakult-green-tea/qq-music-api/serverless';
       import { createMqttListenOver, type MqttConnect, type QrEventListener } from '@yakult-green-tea/qq-music-api/mqtt';
+      import { startQQMusicApi, type QQMusicApiAuthEvent, type QQMusicApiLoginFailure, type QQMusicApiInstance } from '@yakult-green-tea/qq-music-api/node';
       const relay: QqQrRelay = {
         open: async (_id, _image, _ttl) => {}, image: async (_id) => '',
         poll: async (_id, _budget): Promise<QrEvent[]> => [], close: async (_id) => {},
@@ -472,6 +524,13 @@ describe('published artifact', () => {
       configureAuthSessionRepository({ kind: 'electron-fixture', load: () => [], save: (sessions) => { sessions.map(session => session.token); } });
       server?.once('listening', () => {});
       server?.close();
+      const instance: Promise<QQMusicApiInstance> = startQQMusicApi({
+        port: 0, host: '127.0.0.1', deviceStatePath: null,
+        sessionRepository: { kind: 'electron-fixture', load: () => [], save: (sessions) => { sessions.map(session => session.token); } },
+        onLoginFailure: ({ kind, stage, error }: QQMusicApiLoginFailure) => { void [kind, stage, error]; },
+        onAuthEvent: ({ event }: QQMusicApiAuthEvent) => { event.startsWith('qq-auth.'); },
+      });
+      void instance.then(({ port, close }) => [port, close()]);
       void [response, other, listen];
     `,
     );

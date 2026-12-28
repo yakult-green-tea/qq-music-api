@@ -1,8 +1,8 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient } from './sessionMusicu';
+import { failureResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient } from '../shared/sessionMusicu';
 
 // 日推历史的日期与曲目读取；不补日期、不解释 bSet，也不提供历史收藏写入。
 

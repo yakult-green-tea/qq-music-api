@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const approvalOf = require('./approval');
+const { serverlessExtraPaths } = require('./paths');
 
 const repo = path.resolve(__dirname, '../..');
 const pkg = require(path.join(repo, 'package.json'));
@@ -98,7 +99,7 @@ const sampleOf = (field, endpoint) => {
 };
 
 const only = option('--only');
-// 扫码登录要开 MQTT 长连接或依赖二维码状态，由 tests/folia.http-contracts 等测试覆盖，这里不跑。
+// 扫码登录要开 MQTT 长连接或依赖二维码状态，由 tests/downstream.http-contracts 等测试覆盖，这里不跑。
 const skipped = (endpoint) => endpoint.path.startsWith('/login/qr/');
 // 会改会话状态的放到最后。
 const last = (endpoint) => (['/logout', '/login/refresh'].includes(endpoint.path) ? 1 : 0);
@@ -120,6 +121,7 @@ for (const endpoint of ordered) {
   const pathParams = endpoint.pathParams ?? [];
   for (const runtime of ['node', 'serverless']) {
     const paths = [endpoint.path];
+    if (runtime === 'serverless') paths.push(...serverlessExtraPaths(endpoint.path));
     if (runtime === 'node' && pathParams.length)
       paths.push(`${endpoint.path}/${pathParams.map((field) => encodeURIComponent(sampleOf(field, endpoint))).join('/')}`);
     for (const target of paths)
@@ -134,20 +136,25 @@ for (const endpoint of ordered) {
 for (const [index, testCase] of cases.entries()) testCase.id = `${index}`;
 
 fs.mkdirSync(compatDir, { recursive: true });
-const casesFile = path.join(compatDir, 'cases.json');
-fs.writeFileSync(casesFile, JSON.stringify(cases));
-
-const run = (label, root) => {
-  const output = path.join(compatDir, `result-${label}.json`);
+const runRuntime = (label, root, runtime, runtimeCases) => {
+  const casesFile = path.join(compatDir, `cases-${runtime}.json`);
+  const output = path.join(compatDir, `result-${label}-${runtime}.json`);
+  fs.writeFileSync(casesFile, JSON.stringify(runtimeCases));
   const child = spawnSync(process.execPath, [path.join(__dirname, 'runner.js'), root, casesFile, output], {
     cwd: repo,
     encoding: 'utf8',
     env: { ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'silent', QQ_AUTH_STATE_PATH: 'memory', QQ_DISABLE_UPDATE_CHECK: 'true' },
     maxBuffer: 64 * 1024 * 1024,
   });
-  if (child.status !== 0) fail(`${label} 跑失败：\n${child.stderr}`);
+  if (child.status !== 0) fail(`${label} ${runtime} 跑失败：\n${child.stderr}`);
   return JSON.parse(fs.readFileSync(output, 'utf8'));
 };
+
+// Node 与 Serverless 的 transport 注册在模块级，必须分进程执行，避免互相覆盖。
+const run = (label, root) => Object.assign({}, ...['node', 'serverless'].map((runtime) => {
+  const runtimeCases = cases.filter((testCase) => testCase.runtime === runtime);
+  return runtimeCases.length ? runRuntime(label, root, runtime, runtimeCases) : {};
+}));
 
 const started = Date.now();
 const baseline = run(`v${baselineVersion}`, baselineRoot);

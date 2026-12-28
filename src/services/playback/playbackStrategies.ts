@@ -8,9 +8,9 @@ import {
 import type { PlaybackProtocolId } from '../../protocol/playbackSource';
 import type { UpstreamPhase } from '../../util/safeError';
 import { type Dictionary, stringOf } from '../../util/values';
-import type { AuthHttpClient } from './httpClient';
-import { callMusicu, callWebPlayerMusicu } from './musicuProtocol';
-import type { AuthSession } from './qrTypes';
+import type { AuthHttpClient } from '../auth/httpClient';
+import { callMusicu, callWebPlayerMusicu } from '../auth/musicuProtocol';
+import type { AuthSession } from '../auth/qrTypes';
 
 // src/services/auth/playbackStrategies.ts
 //

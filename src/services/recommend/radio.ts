@@ -3,9 +3,9 @@ import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, dictionaryOf, isDictionary, stringOf } from '../../util/values';
 import { credentialMusicId } from '../auth/androidDevice';
 import type { AuthSession } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 import { GUESS_YOU_LIKE } from './guessYouLike';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from './sessionMusicu';
 
 // src/services/recommend/radio.ts
 //

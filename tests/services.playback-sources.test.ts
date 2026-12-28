@@ -1,8 +1,11 @@
 import { PLAYBACK_FILE_TYPES } from '../src/protocol/playbackFiles';
 import { PLAYBACK_PROTOCOLS } from '../src/protocol/playbackSource';
-import { getAuthenticatedPlaybackSources } from '../src/services/auth/playback';
-import { androidVKeyStrategy, previewRs02Strategy } from '../src/services/auth/playbackStrategies';
-import { StreamCdnSelector } from '../src/services/auth/streamCdnSelector';
+import { getAuthenticatedPlaybackSources } from '../src/services/playback/playback';
+import {
+  androidVKeyStrategy,
+  previewRs02Strategy,
+} from '../src/services/playback/playbackStrategies';
+import { StreamCdnSelector } from '../src/services/playback/streamCdnSelector';
 import type { AuthHttpClient } from '../src/transport/httpClientTypes';
 import deviceFixture from './fixtures/contracts/device-v1.json';
 import { CONTRACT_CREDENTIAL, CONTRACT_NOW } from './helpers/contractUpstream';

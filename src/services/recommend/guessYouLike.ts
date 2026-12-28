@@ -2,8 +2,8 @@ import { QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from './sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 
 // src/services/recommend/guessYouLike.ts
 //

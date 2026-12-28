@@ -25,6 +25,7 @@ export interface AuthSessionStore {
   delete(token: string): void;
   cleanup(): void;
   useRepository(repository: AuthSessionRepository): void;
+  close(): void;
 }
 
 export const cloneAuthSession = (session: AuthSession): AuthSession => ({
@@ -88,16 +89,33 @@ export const createAuthSessionStore = (
   now: () => number,
 ): AuthSessionStore => {
   let repository = initialRepository;
+  let closed = false;
   const sessions = new Map<string, AuthSession>();
+  let saving = false;
+  let saveAgain = false;
 
   const persist = (): void => {
+    if (closed) return;
+    if (saving) {
+      saveAgain = true;
+      return;
+    }
+    saving = true;
     try {
-      repository.save(Array.from(sessions.values(), cloneAuthSession));
-    } catch (error) {
-      logger.warn('qq-auth.auth-session.save-failed', {
-        kind: repository.kind,
-        name: error instanceof Error ? error.name : 'Error',
-      });
+      do {
+        saveAgain = false;
+        try {
+          repository.save(Array.from(sessions.values(), cloneAuthSession));
+        } catch (error) {
+          logger.warn('qq-auth.auth-session.save-failed', {
+            kind: repository.kind,
+            name: error instanceof Error ? error.name : 'Error',
+          });
+        }
+      } while (saveAgain);
+    } finally {
+      saving = false;
+      saveAgain = false;
     }
   };
 
@@ -153,6 +171,9 @@ export const createAuthSessionStore = (
   restore();
 
   return {
+    close: () => {
+      closed = true;
+    },
     get: (token) => sessions.get(token) ?? null,
     set: (session) => {
       sessions.set(session.token, cloneAuthSession(session));
@@ -165,7 +186,7 @@ export const createAuthSessionStore = (
       if (removeExpired()) persist();
     },
     useRepository: (nextRepository) => {
-      // The npm package starts listening as a side effect of require(). Folia injects its encrypted
+      // The npm package starts listening as a side effect of require(). The host injects its encrypted
       // repository immediately afterwards; preserving any already-created in-memory entries also
       // makes a late-but-valid configuration call lossless.
       const currentSessions = Array.from(sessions.values(), cloneAuthSession);
@@ -278,6 +299,8 @@ export const createStoredSessionResolver = (options: {
   const store = createAuthSessionStore(options.repository, options.now);
   const refreshes = new Map<string, Promise<AuthSession | null>>();
   const refreshRetryAt = new Map<string, number>();
+  const pendingIssues = new Set<string>();
+  let closed = false;
 
   const refresh = async (token: string, session: AuthSession): Promise<AuthSession | null> => {
     try {
@@ -337,13 +360,26 @@ export const createStoredSessionResolver = (options: {
     lookup: async (token) => (token ? store.get(token) : null),
     awaitExistingRefresh: async (token) => refreshes.get(token) ?? store.get(token),
     issue: async (session) => {
+      if (closed) throw new Error('QR login service is closed');
       const token = options.randomBytes(32).toString('hex');
+      pendingIssues.add(token);
       store.set({ ...session, token });
       return token;
+    },
+    acknowledgeIssue: (token) => {
+      pendingIssues.delete(token);
+    },
+    close: () => {
+      if (closed) return;
+      closed = true;
+      for (const token of pendingIssues) store.delete(token);
+      pendingIssues.clear();
+      store.close();
     },
     resolve,
     revoke: async (token) => {
       store.delete(token);
+      pendingIssues.delete(token);
       refreshRetryAt.delete(token);
     },
     cleanup: () => {

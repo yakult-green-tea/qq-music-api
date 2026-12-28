@@ -153,7 +153,7 @@ describe('classifyPlaybackRestriction', () => {
     );
   });
 
-  it('对外的 key 与 Folia 认得的分类一一对应，没有自创的值', () => {
+  it('对外的 key 与下游认得的分类一一对应，没有自创的值', () => {
     expect(PLAYBACK_RESTRICTION_KEYS).toEqual([
       'url_unavailable',
       'membership_required',

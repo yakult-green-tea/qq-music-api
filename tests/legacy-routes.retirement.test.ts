@@ -83,7 +83,7 @@ const REMOVED_FILES = [
   'src/services/index.ts',
 ];
 
-// Folia 还在用的共用模块不能跟着删
+// 下游还在用的共用模块不能跟着删
 const KEPT_FILES = [
   'src/services/y_common.ts',
   'src/services/u_common.ts',

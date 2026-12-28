@@ -2,9 +2,9 @@ import { QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, dictionaryOf, isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 import { RANGE_TYPES, type Range, validDate } from './listeningRank';
-import { failureResult, type NewRouteResult, okResult } from './newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from './sessionMusicu';
 
 // src/services/recommend/listeningReport.ts
 //

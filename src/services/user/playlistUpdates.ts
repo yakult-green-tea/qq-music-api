@@ -1,10 +1,10 @@
 import { normalizeQqFailure, QqApiError } from '../../protocol/errors';
 import type { MusicuDescriptor } from '../../protocol/musicu';
 import { type Dictionary, dictionaryOf, isDictionary } from '../../util/values';
-import { hasMoreOf } from '../auth/authenticatedReads';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from '../recommend/sessionMusicu';
+import { hasMoreOf } from '../library/authenticatedReads';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 
 // src/services/user/playlistUpdates.ts
 //

@@ -1,3 +1,20 @@
+## [3.4.0](https://github.com/yakult-green-tea/qq-music-api/compare/v3.3.9...v3.4.0) (2026-12-28)
+
+### 新功能
+
+- 新增嵌入入口 `@yakult-green-tea/qq-music-api/node`，用 `startQQMusicApi()` 启动：加载时不监听端口，可以指定端口、设备文件和会话仓库，同一进程能开多个，关掉后能再开；登录失败和登录事件可以用回调接收。用法见[使用文档](./docs/README.md#嵌入-node-或-electron)。直接关闭返回的 `server` 也会清理扫码和会话仓库；根入口与 `./node` 不能共用同一个仓库对象。原来加载根模块就启动的方式不变。
+
+### 修复
+
+- 创建二维码途中取消时，不再留下后台连接。
+- 修复音乐偏好超过 30 天后无法读取和修改的问题。
+- 修复 Serverless 的部分旧接口遇到上游 HTTP 失败时没有报错的问题。自行部署 Serverless 的用户请注意：以前收到 `200` 和空内容的情况现在会返回 `500`，请按失败处理。
+- 修复用 `npm run run:images` 启动的容器停止时要等到超时才被强制结束的问题。自己写启动命令的用户请加上 `--init`。
+
+### 内部调整
+
+- 整理了包内部的文件位置，公开入口和[兼容政策](./docs/compatibility.md)里列出的保留路径都不变。如果直接引用了其他 `dist` 内部文件，升级前请检查路径。
+
 ## [3.3.9](https://github.com/yakult-green-tea/qq-music-api/compare/v3.3.8...v3.3.9) (2026-11-24)
 
 ### 修复

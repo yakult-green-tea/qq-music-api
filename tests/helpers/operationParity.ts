@@ -81,6 +81,10 @@ const koaHost = (route: ParityRoute, controller: KoaController): Leg => {
   host.use(router.routes());
   const callback = host.callback();
   return async (path, options) => {
+    Object.defineProperty(host.context, 'qqLoginService', {
+      configurable: true,
+      get: () => options.service?.() ?? require('../../src/services/auth/qrLogin.node').default,
+    });
     const response = await request(callback).get(path).set(requestHeaders(options));
     return {
       status: response.status,

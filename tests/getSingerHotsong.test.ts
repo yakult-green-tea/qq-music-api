@@ -61,7 +61,7 @@ describe.each(CATALOG_RUNTIMES)('GET /getSingerHotsong (%s)', (runtime) => {
     expect(upstream.calls).toEqual([hotsongCall('fixture-singer', 0, 0)]);
   });
 
-  // Folia reads `response.code` and `response.singer.code` here, so a rejection has to stay inside
+  // The client reads `response.code` and `response.singer.code` here, so a rejection has to stay inside
   // an HTTP 200 body instead of turning into another status.
   it('keeps an upstream rejection inside a 200 body', async () => {
     const rejected = { code: 0, singer: { code: 104003, data: {} } };

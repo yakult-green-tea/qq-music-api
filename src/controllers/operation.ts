@@ -1,7 +1,7 @@
 import type { Context } from 'koa';
 import type { OperationHandler, OperationRequest } from '../routes/operations/types';
 import { AUTH_HEADER_NAME, tokenFromCookieString } from '../routes/sessionToken';
-import qrLoginService from '../services/auth/qrLogin.node';
+import type { QrLoginService } from '../services/auth/qrLogin';
 import { getAuthToken } from './login';
 
 // src/controllers/operation.ts
@@ -15,7 +15,9 @@ const firstOf = (value: string | string[] | undefined): string | undefined =>
 export const operationRequestOf = (ctx: Context, signal?: AbortSignal): OperationRequest => ({
   runtime: 'node',
   signal,
-  unverifiedWritesEnabled: process.env.QQ_UNVERIFIED_WRITES_ENABLED === '1',
+  // 建应用时没指定就每次请求现读环境变量，和原来一样。
+  unverifiedWritesEnabled:
+    ctx.unverifiedWritesEnabled ?? process.env.QQ_UNVERIFIED_WRITES_ENABLED === '1',
   method: ctx.method,
   body: async () => (ctx.request as { body?: unknown }).body,
   get contentType() {
@@ -36,7 +38,11 @@ export const operationRequestOf = (ctx: Context, signal?: AbortSignal): Operatio
   get fetchSite() {
     return ctx.get('sec-fetch-site') || undefined;
   },
-  service: async () => qrLoginService,
+  service: async () => {
+    const service = ctx.qqLoginService as QrLoginService | undefined;
+    if (!service) throw new Error('未注入登录服务');
+    return service;
+  },
 });
 
 export const operationController =

@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import request from 'supertest';
+import { createApp } from '../src/node/createApp';
 import {
   createAndroidDevice,
   createMemoryDeviceContextRepository,
@@ -22,7 +24,7 @@ import {
   QrLoginServiceError,
   type SessionResolver,
 } from '../src/services/auth/qrLogin';
-import type { StreamUrlProbe } from '../src/services/auth/streamCdnSelector';
+import type { StreamUrlProbe } from '../src/services/playback/streamCdnSelector';
 import { AuthCredentialRejectedError } from '../src/util/authError';
 import { logger } from '../src/util/logger';
 
@@ -2369,8 +2371,8 @@ describe('QR login failure classification', () => {
   const fieldOf = (result: unknown, field: string): unknown =>
     (result as Record<string, unknown> | undefined)?.[field];
 
-  /** Folia 判断「二维码自然过期」的条件（只看这四个字段），用来确认新字段不影响它。 */
-  const isFoliaNaturalExpiry = (result: Record<string, unknown>): boolean =>
+  /** 下游判断「二维码自然过期」的条件（只看这四个字段），用来确认新字段不影响它。 */
+  const isDownstreamNaturalExpiry = (result: Record<string, unknown>): boolean =>
     result.failureReason === 'qr-timeout' ||
     ['failureStage', 'failureReason', 'upstreamCode', 'retryAfterMs'].every(
       (field) => result[field] === undefined,
@@ -2392,7 +2394,7 @@ describe('QR login failure classification', () => {
       upstreamErrorKey: 'auth.device-limit',
       failureHint: { key: 'login.device-limit', message: expect.any(String) },
     });
-    expect(isFoliaNaturalExpiry(result as unknown as Record<string, unknown>)).toBe(false);
+    expect(isDownstreamNaturalExpiry(result as unknown as Record<string, unknown>)).toBe(false);
   });
 
   it('20279 只是这次扫码失败：已经登录的会话照常可用，不会变成 401', async () => {
@@ -2801,5 +2803,71 @@ describe('QQ 音乐 App 扫码通道 qqmusic', () => {
     } finally {
       info.mockRestore();
     }
+  });
+});
+
+describe('关闭时建码的 HTTP 回应', () => {
+  it.each([
+    ['连接中关闭后连上', 200],
+    ['连接中关闭后握手失败', 502],
+    ['等待 CONNACK 时关闭', 200],
+    ['收到 CONNACK 后关闭', 200],
+    ['等待 SUBACK 时关闭', 502],
+    ['正常订阅', 200],
+  ])('%s 返回 %i', async (phase, status) => {
+    let resolve!: (socket: import('../src/services/auth/mqtt').MqttSocket) => void;
+    let reject!: (error: Error) => void;
+    let handlers!: import('../src/services/auth/mqtt').MqttSocketHandlers;
+    let entered!: () => void;
+    const started = new Promise<void>((done) => {
+      entered = done;
+    });
+    const sent: number[] = [];
+    const connect: MqttConnect = (_url, _protocol, h) => {
+      handlers = h;
+      entered();
+      return new Promise((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+    };
+    const socket = {
+      send: (data: Uint8Array) => sent.push(data[0]),
+      close: () => handlers.close(),
+    };
+    const harness = createProtocolHarness({ mqttConnect: connect });
+    const key = await harness.service.createSession();
+    const response = request(createApp({ service: harness.service }).callback())
+      .get(`/login/qr/create?key=${key}`)
+      .then((result) => result);
+    await started;
+    if (phase.startsWith('连接中')) {
+      harness.service.cancelSession(key);
+      if (phase.includes('握手失败')) reject(new Error('fixture handshake'));
+      else resolve(socket);
+    } else {
+      resolve(socket);
+      await settleMqttClose();
+      if (phase === '等待 CONNACK 时关闭') harness.service.cancelSession(key);
+      else {
+        handlers.message(Buffer.from([0x20, 3, 0, 0, 0]));
+        if (phase === '收到 CONNACK 后关闭')
+          queueMicrotask(() => harness.service.cancelSession(key));
+        else {
+          await settleMqttClose();
+          if (phase === '等待 SUBACK 时关闭') harness.service.cancelSession(key);
+          else handlers.message(Buffer.from([0x90, 4, 0, 1, 0, 0]));
+        }
+      }
+    }
+    expect((await response).status).toBe(status);
+    expect(sent).toEqual(
+      phase.startsWith('连接中')
+        ? []
+        : phase === '等待 CONNACK 时关闭' || phase === '收到 CONNACK 后关闭'
+          ? [0x10]
+          : [0x10, 0x82],
+    );
+    harness.service.closeQrSessions();
   });
 });

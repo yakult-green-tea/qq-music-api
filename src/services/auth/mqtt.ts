@@ -253,7 +253,9 @@ export const toBuffer = (value: unknown): Buffer => {
  * through `fetch()` can deliver its first frame before the caller ever sees the socket object.
  * Building the queue first and passing its handlers in is what removes that race.
  */
-export const createPacketQueue = (): { queue: PacketQueue; handlers: MqttSocketHandlers } => {
+export const createPacketQueue = (
+  closedByListener: () => boolean = () => false,
+): { queue: PacketQueue; handlers: MqttSocketHandlers } => {
   let buffered: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   const packets: Buffer[] = [];
   const waiters: Array<{ resolve: (packet: Buffer) => void; reject: (error: Error) => void }> = [];
@@ -274,7 +276,10 @@ export const createPacketQueue = (): { queue: PacketQueue; handlers: MqttSocketH
       settle();
     },
     close: () => {
-      terminalError = new Error('MQTT WebSocket closed');
+      // 取消只解释它自己造成的断开，不盖掉先发生的错误。
+      terminalError = closedByListener()
+        ? (terminalError ?? new MqttListenerClosedError())
+        : new Error('MQTT WebSocket closed');
       settle();
     },
   };
@@ -345,13 +350,37 @@ export const redirectPath = (path: string, reference: string): string => {
   return parts.join('/');
 };
 
-export const connectMqtt = async (connect: MqttConnect, qrcodeId: string) => {
+export class MqttListenerClosedError extends Error {
+  constructor() {
+    super('MQTT listener closed');
+    this.name = 'MqttListenerClosedError';
+  }
+}
+
+export const connectMqtt = async (
+  connect: MqttConnect,
+  qrcodeId: string,
+  isClosed: () => boolean = () => false,
+  onSocket: (socket: MqttSocket) => void = () => undefined,
+) => {
   let path = MQTT_INITIAL_PATH;
   for (let redirects = 0; redirects <= 3; redirects += 1) {
-    const { queue, handlers } = createPacketQueue();
+    if (isClosed()) throw new MqttListenerClosedError();
+    let waitingConnack = true;
+    const { queue, handlers } = createPacketQueue(() => waitingConnack && isClosed());
     const socket = await connect(`wss://${MQTT_HOST}${path}`, 'mqtt', handlers);
+    if (isClosed()) {
+      socket.close();
+      throw new MqttListenerClosedError();
+    }
+    onSocket(socket);
     socket.send(buildConnectPacket(`${Date.now()}${randomDigits(4)}`, qrcodeId));
     const connack = parseConnack(await queue.next(20000));
+    waitingConnack = false;
+    if (isClosed()) {
+      socket.close();
+      throw new MqttListenerClosedError();
+    }
     const reasonCode = numberOf(connack.reasonCode) ?? -1;
     if (reasonCode === 0) return { socket, queue };
     socket.close();
@@ -415,6 +444,8 @@ export const createMqttListenOver =
   (connect: MqttConnect) =>
   (qrcodeId: string, onEvent: (event: QrEvent) => void, timeoutMs: number): QrEventListener => {
     let activeSocket: MqttSocket | null = null;
+    let connectingSocket: MqttSocket | null = null;
+    let closeRequested = false;
     let readySettled = false;
     let resolveReady: () => void = () => undefined;
     let rejectReady: (error: Error) => void = () => undefined;
@@ -430,9 +461,21 @@ export const createMqttListenOver =
       let ping: ReturnType<typeof setInterval> | null = null;
       let closed = false;
       try {
-        const connection = await connectMqtt(connect, qrcodeId);
+        const connection = await connectMqtt(
+          connect,
+          qrcodeId,
+          () => closeRequested,
+          (current) => {
+            connectingSocket = current;
+          },
+        );
         socket = connection.socket;
+        if (closeRequested) {
+          socket.close();
+          throw new MqttListenerClosedError();
+        }
         activeSocket = socket;
+        connectingSocket = null;
         ping = setInterval(() => {
           // The port has no `readyState`, so a send after close is caught rather than pre-checked;
           // an already-dead socket must not turn a keepalive tick into an unhandled rejection.
@@ -458,7 +501,14 @@ export const createMqttListenOver =
       }
     })();
     void done.catch(() => undefined);
-    return { ready, done, close: () => activeSocket?.close() };
+    return {
+      ready,
+      done,
+      close: () => {
+        closeRequested = true;
+        (activeSocket ?? connectingSocket)?.close();
+      },
+    };
   };
 
 /** The Node flavour: the same listener over a `ws`-shaped constructor. */

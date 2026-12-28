@@ -4,7 +4,7 @@ QQ Music API 是一个基于 **Koa2 + TypeScript** 的非官方 QQ 音乐 API，
 
 提供扫码登录、歌曲搜索、播放链接、个人音乐库、歌单管理、推荐、电台、歌词及 MV 等功能。
 
-> **适用版本：3.3.9**
+> **适用版本：3.4.0**
 >
 > - 项目主页：[QQ Music API](../README.md)
 > - 接口错误：[错误对照表](./errors.md)
@@ -95,6 +95,8 @@ npm run run:images
 使用 `qq-music-api-state` 命名卷保存设备身份和加密会话，重建容器时应复用相同的卷和 `QQ_SESSION_SECRET`。
 
 未设置密钥时，会话仅保存在内存，重启后需要重新扫码。
+
+自己写启动命令时请加上 `--init`（Compose 用 `init: true`），否则 `docker stop` 要等到超时才会强制结束容器。
 
 镜像基于 Node.js 24 构建，构建命令不会自动上传镜像。
 
@@ -493,6 +495,8 @@ POST /login/refresh
 
 旧接口并未全部迁移到新的错误响应格式，调用方可能仍需检查 HTTP `200` 响应中的上游业务码。
 
+Serverless 的歌词、专辑、歌手和歌曲详情等旧接口遇到上游 HTTP 失败时会返回 `500`，不再把失败当成没有数据。
+
 ---
 
 ## 核心功能说明
@@ -878,6 +882,8 @@ GET /recommend/toplist?id=26
 - 已用真实账号实测：读到选项，按选中的 radio ID 取到一批歌。其他 radio ID 没有逐一试过；这两条接口不提供保存设置。
 
 #### 音乐偏好
+
+偏好超过 30 天过期后，仍然可以读取和修改。
 
 `GET /user/recommendation-preferences` 需要有效会话；Serverless 未配置密钥回 `501`。私人 FM 与每日30首的偏好入口打开的是同一个页面，所以这里返回的是账号的一份偏好，不按入口区分。
 
@@ -1376,7 +1382,7 @@ GET /user/business-card
 
 这 17 条在 `3.3.4` 预告过。Node 现在对它们回 `404`，Serverless 照旧回 `501`。
 
-保留的主要曲库与 Folia 所需接口不属于上述退役清单。
+保留的主要曲库接口与已知下游所需接口不属于上述退役清单。
 
 完整版本规则见 [兼容性政策](./compatibility.md)。
 
@@ -1424,7 +1430,8 @@ Node / Docker / Electron / Serverless
 
 | 目录 | 职责 |
 | --- | --- |
-| `src/app.ts` | Koa 服务启动及路由挂载 |
+| `src/app.ts` | 独立部署的启动入口 |
+| `src/node/` | 嵌入入口、Koa 应用组装及路由挂载 |
 | `src/controllers/` | HTTP 参数和响应处理 |
 | `src/services/` | 音乐业务与上游数据访问 |
 | `src/protocol/` | 协议结构及错误分类 |
@@ -1438,13 +1445,55 @@ Node / Docker / Electron / Serverless
 
 | 包入口 | 用途 |
 | --- | --- |
-| `@yakult-green-tea/qq-music-api` | Node / Electron 的 Koa 服务 |
+| `@yakult-green-tea/qq-music-api/node` | 嵌入 Node / Electron，调用后才启动 |
+| `@yakult-green-tea/qq-music-api` | Koa 服务，加载即启动；独立部署和原有的嵌入方用 |
 | `@yakult-green-tea/qq-music-api/serverless` | 标准 Web 请求处理函数 |
 | `@yakult-green-tea/qq-music-api/mqtt` | MQTT 协议及监听组件 |
 
 Node 主入口载入时会启动服务，并导出 `server` 句柄。同一进程应避免重复载入。
 
-Electron 应在主进程管理会话凭证，渲染进程不应接触 QQ 原始 Cookie 或登录凭证。
+### 嵌入 Node 或 Electron
+
+```js
+import { startQQMusicApi } from '@yakult-green-tea/qq-music-api/node';
+
+const api = await startQQMusicApi({
+  deviceStatePath: '/path/to/qq-device.json',
+  sessionRepository, // 自己实现的加密仓库
+  onLoginFailure: ({ kind, stage }) => {
+    console.warn('QQ 登录失败', kind, stage);
+  },
+});
+
+console.log(`http://127.0.0.1:${api.port}`);
+await api.close();
+```
+
+也可以用 `require` 加载。加载这个入口不会启动服务；`startQQMusicApi()` 等端口绑定成功才返回，绑不上就抛错。每次调用都是独立的实例，关掉之后可以再开。
+
+| 选项 | 默认 | 说明 |
+| --- | --- | --- |
+| `port` | `0` | `0` 由系统挑一个空闲端口，实际端口看返回的 `port`；不读 `PORT` |
+| `host` | `127.0.0.1` | 默认只有本机能连；要给局域网用再改 |
+| `deviceStatePath` | 照 `QQ_AUTH_STATE_PATH` | 设备标识文件的路径，`null` 只放内存。请固定一个位置，换了会被当成新设备 |
+| `sessionRepository` | 只放内存 | 保存登录会话：`{ kind, load(), save(sessions) }`，都是同步的。内容含登录凭证，必须加密保存 |
+| `unverifiedWritesEnabled` | `false` | 开放还没验证过的写入接口；不读 `QQ_UNVERIFIED_WRITES_ENABLED` |
+| `onLoginFailure` | 无 | 登录失败时收到阶段和原始错误，用来写诊断 |
+| `onAuthEvent` | 无 | 收到 `qq-auth.*` 日志事件，不受 `LOG_LEVEL` 影响 |
+
+返回 `{ port, server, close() }`。`close()` 停止监听、断开现有连接并停止扫码；已确认但尚未领取的登录会撤销，已经交付的登录仍有效。关闭后旧实例不再写入会话仓库，不必等正在进行的续期结束；可以重复调用。直接调用 `server.close()` 也会停止扫码、停止旁听并释放会话仓库。
+
+需要注意：
+
+- 其他环境变量（播放提示、取链备援、微信轮询时间、`LOG_LEVEL`）照旧生效。
+- 多个实例不能共用同一个会话仓库，也不能共用同一个会话文件，根入口和 `./node` 之间也一样；程序只能检查同一个仓库对象，无法识别不同对象指向同一文件。
+- 多开时每个实例都要单独指定 `deviceStatePath`；不指定时会使用同一个默认设备文件。
+- 浏览器的 Cookie 不区分端口。同一浏览器连接同一主机的多个实例时，登录 Cookie 会互相覆盖，请自行携带 token。
+- `onLoginFailure` 的 `error` 可能带着请求头和 Cookie，只挑需要的字段记录，不要整个保存或发出去。
+- 同一进程的多个实例共用日志，`onAuthEvent` 会收到彼此的事件。
+- 同一进程不要再混用 `./serverless`：两者共用旧曲库接口的传输设置，后用的会影响先用的。
+- 扫码结束或取消后，和 QQ 的登录连接最多可能要 30 秒才完全断开。独立脚本在 `close()` 之后可能要等一会儿才自己退出；端口会马上释放，也不影响重新启动。
+- Electron 应在主进程管理会话凭证，渲染进程不应接触 QQ 原始 Cookie 或登录凭证。
 
 ### 开发命令
 
@@ -1454,7 +1503,7 @@ Electron 应在主进程管理会话凭证，渲染进程不应接触 QQ 原始 
 | `npm run build` | TypeScript 类型检查 |
 | `npm run lint` | 静态检查 |
 | `npm test` | Jest 测试 |
-| `npm run test:contracts` | Folia、Serverless 等契约测试 |
+| `npm run test:contracts` | 下游、Serverless 等契约测试 |
 | `npm run build:js` | 构建 CommonJS、ESM 及类型产物 |
 | `npm run start:dist` | 启动编译后的服务 |
 

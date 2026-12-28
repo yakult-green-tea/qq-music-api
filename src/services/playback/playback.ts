@@ -40,8 +40,9 @@ import {
 } from '../../protocol/qualityFile';
 import { logger } from '../../util/logger';
 import { type Dictionary, dictionaryOf, identifierOf, numberOf, stringOf } from '../../util/values';
-import type { AuthHttpClient } from './httpClient';
-import { callMusicu } from './musicuProtocol';
+import type { AuthHttpClient } from '../auth/httpClient';
+import { callMusicu } from '../auth/musicuProtocol';
+import { type AuthSession, type PlaybackOptions } from '../auth/qrTypes';
 import {
   candidateStrategyOf,
   countingHttpOf,
@@ -54,7 +55,6 @@ import {
   withinPlaybackDeadline,
 } from './playbackFallback';
 import { androidVKeyStrategy, previewRs02Strategy } from './playbackStrategies';
-import { type AuthSession, type PlaybackOptions } from './qrTypes';
 import { StreamCdnSelector } from './streamCdnSelector';
 
 // src/services/auth/playback.ts

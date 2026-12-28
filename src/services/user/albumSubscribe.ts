@@ -1,8 +1,8 @@
 import { QqApiError } from '../../protocol/errors';
 import { isDictionary } from '../../util/values';
 import type { AuthSession } from '../auth/qrLogin';
-import { failureResult, type NewRouteResult, okResult } from '../recommend/newRouteResult';
-import { createSessionMusicuClient, type SessionMusicuOptions } from '../recommend/sessionMusicu';
+import { failureResult, type NewRouteResult, okResult } from '../shared/newRouteResult';
+import { createSessionMusicuClient, type SessionMusicuOptions } from '../shared/sessionMusicu';
 import { albumOwnerOf } from './albumOwner';
 import { exactObjectOf } from './writeInput';
 

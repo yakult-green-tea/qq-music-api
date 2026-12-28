@@ -139,7 +139,7 @@ export const toSongListDetailResponse = (
           ? {}
           : { listennum: safeIntegerOf(dirinfo.listennum) }),
         // 普通公开歌单：旧 CGI 的 visitnum 与这里的 listennum 实测是同一个数（2026-11-24，14 张全部相等），
-        // 照旧 CGI 的字段名补上，Folia 显示播放数读的是它。官方歌单没核对过，仍不补。
+        // 照旧 CGI 的字段名补上，下游显示播放数读的是它。官方歌单没核对过，仍不补。
         ...(options.publicPlaylist && safeIntegerOf(dirinfo.listennum) !== undefined
           ? { visitnum: safeIntegerOf(dirinfo.listennum) }
           : {}),

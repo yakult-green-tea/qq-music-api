@@ -52,7 +52,7 @@ describe('createStoredSessionResolver', () => {
   });
 
   it('should keep minting the 64-character hex token shape callers already store', async () => {
-    // Folia writes the token to localStorage verbatim and never parses it, but a silent change of
+    // The client writes the token to localStorage verbatim and never parses it, but a silent change of
     // shape here would still be a change to the wire contract, so it is pinned.
     const token = await createResolver().issue(sessionInput(Date.now() + 60_000));
 

@@ -1,13 +1,13 @@
 import { type Dictionary } from '../../util/values';
-import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
-import { type AndroidDevice } from './androidDevice';
 import {
   type AuthenticatedSongListDetailOptions,
   type OwnedPlaylistSongsParams,
-} from './authenticatedReads';
+} from '../library/authenticatedReads';
+import { type StreamUrlProbe } from '../playback/streamCdnSelector';
+import type { UserPlaylistOptions } from '../user/userPlaylistResponse';
+import { type AndroidDevice } from './androidDevice';
 import { type DeviceContextRepository } from './deviceContextStore';
 import type { AuthHttpClient } from './httpClient';
-import { type StreamUrlProbe } from './streamCdnSelector';
 
 // src/services/auth/qrTypes.ts
 // 从认证入口搬出的同一套实现；协议、状态与对外回包沿用原规则。
@@ -249,7 +249,7 @@ export interface QrChannelDriver {
  * Complete server-side login state behind the opaque `qqmusic_session` token.
  *
  * This type is exported only so an embedding host can persist it through the repository contract
- * below. It must never be returned by an HTTP endpoint or copied into renderer storage: in Folia,
+ * below. It must never be returned by an HTTP endpoint or copied into renderer storage: in Electron,
  * only the opaque `token` crosses into the renderer process.
  */
 export interface AuthSession {
@@ -297,6 +297,8 @@ export interface SessionResolver {
   revoke(token: string): Promise<void>;
   cleanup?(): void;
   useRepository?(repository: AuthSessionRepository): void;
+  acknowledgeIssue?(token: string): void;
+  close?(): void;
   /**
    * Sealed only: renew a nearly expired credential and hand out a new token. `null` means the token
    * does not resolve at all. Stored has no use for it — its silent refresh keeps the same token.
@@ -345,6 +347,17 @@ export interface QrLoginDependencies {
   checkBudgetMs?: number;
   now?: () => number;
   randomBytes?: (size: number) => Buffer;
+  /** 把登录失败的原始错误交给宿主做诊断；不影响登录流程，回调抛错会被忽略。 */
+  onLoginFailure?: (failure: LoginFailureReport) => void;
+}
+
+/** `bootstrap`：二维码还没建出来就失败；`session`：某一次扫码失败，另带通道和失败前的状态。 */
+export interface LoginFailureReport {
+  kind: 'bootstrap' | 'session';
+  stage: QrFailureStage;
+  channel?: QrLoginChannel;
+  state?: QrState;
+  error: unknown;
 }
 
 /** `preview`: ask for the preview file (`RS02…mp3`) instead of the chosen quality. */
@@ -378,6 +391,8 @@ export interface QrLoginService {
   /** Async since M1: a pull channel observes its upstream inside this call. */
   checkQr(key: string, budgetMs?: number): Promise<QrCheckResult>;
   cancelSession(key: string): void;
+  /** 关闭服务时用：收掉所有扫码和它们的监听。已经登录的会话照旧有效。 */
+  closeQrSessions(): void;
   getLoginStatus(token?: string): Promise<Dictionary | null>;
   getUserDetail(token?: string): Promise<Dictionary | null>;
   getUserPlaylists(

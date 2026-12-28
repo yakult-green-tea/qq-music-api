@@ -1,4 +1,4 @@
-import type { AuthHttpClient } from './httpClient';
+import type { AuthHttpClient } from '../auth/httpClient';
 
 // Selects a stream base from QQ's dispatch response without exposing signed song URLs in logs.
 
