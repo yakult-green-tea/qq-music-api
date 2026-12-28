@@ -14,7 +14,7 @@ export interface UserPlaylistOptions {
 
 /**
  * 与其他路由的 offset 一样宽松：不是正整数（缺少、0、负数、乱码）就当作第一轮，返回 `undefined`，
- * 这样不带参数的调用方（包括 Folia）与以前完全相同。
+ * 这样不带参数的调用方（包括已知下游）与以前完全相同。
  */
 export const favoriteOffsetOf = (raw: unknown): number | undefined => {
   const value = Number.parseInt(String(raw ?? ''), 10);
@@ -24,7 +24,7 @@ export const favoriteOffsetOf = (raw: unknown): number | undefined => {
 /** 只有 `playCount=1` 才算开启；重复参数只看第一项。 */
 export const playCountOf = (raw: unknown): boolean => (Array.isArray(raw) ? raw[0] : raw) === '1';
 
-/** 两个参数都没给时回 `undefined`，让不带参数的调用方（包括 Folia）与以前完全相同。 */
+/** 两个参数都没给时回 `undefined`，让不带参数的调用方（包括已知下游）与以前完全相同。 */
 export const userPlaylistOptionsOf = (
   raw: unknown,
   rawPlayCount?: unknown,

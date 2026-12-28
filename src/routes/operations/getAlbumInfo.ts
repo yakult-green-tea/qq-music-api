@@ -3,7 +3,7 @@ import type { OperationHandler } from './types';
 
 // src/routes/operations/getAlbumInfo.ts
 //
-// 专辑信息。上游有应答就照原样包在 `response` 里回 200，业务码不是 0 也一样（Folia 自己看
+// 专辑信息。上游有应答就照原样包在 `response` 里回 200，业务码不是 0 也一样（下游自己看
 // `response.code`）；上游连不上才是旧路由的安全 500。
 //
 // albummid 读 `queryRaw`，保留两边原来的取法：Node 遇到重复的参数会把整个数组交给上游，

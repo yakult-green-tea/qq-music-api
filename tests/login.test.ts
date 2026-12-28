@@ -74,7 +74,7 @@ describe('QQ login controllers', () => {
   it('should accept the legacy `mobile` channel and normalize it to `qq`', async () => {
     const response = await request(server).get('/login/qr/key').query({ channel: 'mobile' });
 
-    // 老的 Folia、外部 `VITE_QQ_API_BASE` 部署和 Docker gateway 都还可能送 `mobile`，改名不该把
+    // 老的下游客户端、外部部署和 Docker 网关 都还可能送 `mobile`，改名不该把
     // 它们打断；但归一在入口完成，服务层收到的只有 canonical 值。
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ code: 200, data: { unikey: 'qr-key' } });
@@ -304,7 +304,7 @@ describe('QQ login controllers', () => {
   });
 
   it('should keep /login/status at 200 with an empty payload when the credential was rejected', async () => {
-    // Folia 靠 `data.profile` 在不在判断登录态，因此这条路由永远是 200；服务层已经把被拒的凭证
+    // 下游靠 `data.profile` 在不在判断登录态，因此这条路由永远是 200；服务层已经把被拒的凭证
     // 收敛成 null，控制器不需要知道原因。
     mockQrLoginService.getLoginStatus.mockResolvedValue(null);
 

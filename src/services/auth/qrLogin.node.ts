@@ -11,7 +11,7 @@ const repositoryOwner = {};
 let currentRepository: AuthSessionRepository | undefined;
 
 /**
- * Runtime hook for embedding hosts. Folia calls this immediately after loading the npm package,
+ * Runtime hook for embedding hosts. Hosts call this immediately after loading the npm package,
  * before the event loop can accept a request, so the singleton used by every controller sees the
  * restored encrypted sessions without exposing credentials through the HTTP surface.
  */

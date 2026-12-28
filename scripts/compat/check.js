@@ -99,7 +99,7 @@ const sampleOf = (field, endpoint) => {
 };
 
 const only = option('--only');
-// 扫码登录要开 MQTT 长连接或依赖二维码状态，由 tests/folia.http-contracts 等测试覆盖，这里不跑。
+// 扫码登录要开 MQTT 长连接或依赖二维码状态，由 tests/downstream.http-contracts 等测试覆盖，这里不跑。
 const skipped = (endpoint) => endpoint.path.startsWith('/login/qr/');
 // 会改会话状态的放到最后。
 const last = (endpoint) => (['/logout', '/login/refresh'].includes(endpoint.path) ? 1 : 0);

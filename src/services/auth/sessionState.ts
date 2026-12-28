@@ -186,7 +186,7 @@ export const createAuthSessionStore = (
       if (removeExpired()) persist();
     },
     useRepository: (nextRepository) => {
-      // The npm package starts listening as a side effect of require(). Folia injects its encrypted
+      // The npm package starts listening as a side effect of require(). The host injects its encrypted
       // repository immediately afterwards; preserving any already-created in-memory entries also
       // makes a late-but-valid configuration call lossless.
       const currentSessions = Array.from(sessions.values(), cloneAuthSession);

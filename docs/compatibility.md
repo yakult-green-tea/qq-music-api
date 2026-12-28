@@ -22,7 +22,7 @@ HTTP 状态也是接口的一部分：`401` 表示未登录或已确认的凭证
 
 ## 为嵌入方保留的内部路径
 
-以下路径有已知下游（例如 Folia）在使用，所以会保留原位置，不会在内部重构时移动：
+以下路径有已知下游在使用，所以会保留原位置，不会在内部重构时移动：
 
 - `dist/src/services/auth/qrLogin.node.js`：保留 `qrLoginService`，以及 `failSession(session, error, stage)`、`failBootstrap(error, stage)` 的现有调用方式。
 - `dist/src/util/logger.js`：保留同一个 `logger` 对象，以及现有 `qq-auth.*` 事件名和字段。
@@ -79,7 +79,7 @@ HTTP 状态也是接口的一部分：`401` 表示未登录或已确认的凭证
 - `/getDigitalAlbumLists`
 - `/batchGetSongLists`
 
-保留接口的契约不因内部整理而改变，Folia 这类使用保留接口的下游不用修改接入代码。迁移细节见[使用文档](./README.md#335-已移除)。
+保留接口的契约不因内部整理而改变，使用保留接口的下游不用修改接入代码。迁移细节见[使用文档](./README.md#335-已移除)。
 
 ## 3.3.7 播放结果的两处变化
 
@@ -104,6 +104,6 @@ HTTP 状态也是接口的一部分：`401` 表示未登录或已确认的凭证
 | Vercel | 更新依赖和锁文件，重新构建并部署 |
 | Cloudflare Workers | 更新依赖和锁文件，重新打包并部署；使用中继时检查对应绑定与部署 |
 
-Folia 是已知下游。它的应用根目录和 `deploy/docker/qq-api/` 分别有依赖与锁文件，升级时两组都要同步；Vercel、Cloudflare 也需要重新部署。外接独立 API 时，由服务部署者升级 API。
+有些应用会分别为主程序和 Docker 各保留一组依赖与锁文件，升级时每一组都要同步；Vercel、Cloudflare 也需要重新部署。外接独立 API 时，由服务部署者升级 API。
 
 升级前请保存好自己的状态卷和密钥。验证时检查实际运行的包版本、登录通道及关键读写功能，不要只凭安装成功判断升级完成。

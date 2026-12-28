@@ -1380,7 +1380,7 @@ GET /user/business-card
 
 这 17 条在 `3.3.4` 预告过。Node 现在对它们回 `404`，Serverless 照旧回 `501`。
 
-保留的主要曲库与 Folia 所需接口不属于上述退役清单。
+保留的主要曲库接口与已知下游所需接口不属于上述退役清单。
 
 完整版本规则见 [兼容性政策](./compatibility.md)。
 
@@ -1501,7 +1501,7 @@ await api.close();
 | `npm run build` | TypeScript 类型检查 |
 | `npm run lint` | 静态检查 |
 | `npm test` | Jest 测试 |
-| `npm run test:contracts` | Folia、Serverless 等契约测试 |
+| `npm run test:contracts` | 下游、Serverless 等契约测试 |
 | `npm run build:js` | 构建 CommonJS、ESM 及类型产物 |
 | `npm run start:dist` | 启动编译后的服务 |
 

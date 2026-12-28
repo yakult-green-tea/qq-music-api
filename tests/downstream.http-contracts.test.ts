@@ -112,7 +112,7 @@ const userCases = [
 ] as const;
 
 // These are characterization tests. Runtime differences are explicit, never silently normalized.
-describe.each(['node', 'serverless'] as const)('Folia HTTP contracts: %s', (runtime) => {
+describe.each(['node', 'serverless'] as const)('downstream HTTP contracts: %s', (runtime) => {
   let token: string;
   let call: (path: string, options?: CallOptions) => Promise<HttpResult>;
 
@@ -640,7 +640,7 @@ describe.each(['node', 'serverless'] as const)('Folia HTTP contracts: %s', (runt
 
   it('keeps the capability fields while allowing Node to add the missing route', async () => {
     const result = await call('/login/channels');
-    // The Node route is an approved compatible addition. Its current absence triggers Folia's fallback.
+    // The Node route is an approved compatible addition. Its current absence triggers the client's fallback.
     if (runtime === 'node' && result.status === 404) {
       expect(result.body).toEqual({});
       expect(mockUpstream.requests).toEqual([]);
@@ -650,7 +650,7 @@ describe.each(['node', 'serverless'] as const)('Folia HTTP contracts: %s', (runt
     expect(result.body).toMatchObject({
       code: 200,
       data: {
-        // Folia 只留自己认得的 qq、wechat，多出来的 qqmusic 不会出现在它的登录选项里。
+        // 下游只留自己认得的 qq、wechat，多出来的 qqmusic 不会出现在它的登录选项里。
         channels: ['qq', 'wechat', 'qqmusic'],
         sessionMode: runtime === 'node' ? 'stored' : 'sealed',
         configured: true,

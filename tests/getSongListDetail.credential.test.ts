@@ -13,7 +13,7 @@ import aiDissInfo211192 from './fixtures/official-playlists/ai-dissinfo-211192.j
 import fcgCode10 from './fixtures/official-playlists/fcg-code-10.json';
 
 // Koa 这一侧的端到端：真的 controller、真的 service，只把匿名 CGI 和带凭据的读取换成 fixture。
-// 重点是重读失败绝不能变成 401 —— Folia 收到 401 会清掉登录态，而这只是一条读歌单的路由。
+// 重点是重读失败绝不能变成 401 —— 下游收到 401 会清掉登录态，而这只是一条读歌单的路由。
 
 const server = app.callback();
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;

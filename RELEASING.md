@@ -37,11 +37,11 @@ or updating `main` must not publish to npm automatically.
 
 ## Check integrations
 
-Before publishing, test the candidate package with the current Folia source in an
-isolated checkout. Do not change the user's installed application or login state.
+Before publishing, test the candidate package with the current source of a known
+downstream application in an isolated checkout. Do not change the user's installed application or login state.
 
-- Install the built candidate package, then run Folia's relevant unit tests and type
-  checks, including its QQ integration and Serverless dependency-closure checks.
+- Install the built candidate package, then run the downstream application's relevant
+  unit tests and type checks, including its QQ integration and Serverless dependency-closure checks.
 - Verify Electron startup, the session repository, logger hooks, and the internal
   paths listed in the compatibility policy.
 - Confirm the candidate works in Node, Docker, Vercel, and Cloudflare, including the
@@ -76,8 +76,8 @@ State the released version, route removals and replacements, changed behavior, a
 which validation was completed. Link to the changelog and compatibility policy.
 
 Applications that pin an exact version must update their dependency and lockfile,
-then rebuild. Folia has separate dependency and lockfile pairs at the application
-root and in `deploy/docker/qq-api/`; both must be updated. Electron users receive
+then rebuild. If an application keeps separate dependency and lockfile pairs, for
+example one at its root and one for Docker, update all of them. Electron users receive
 the package through an application update. Docker images must be rebuilt and
 containers recreated; Vercel and Cloudflare deployments must also be rebuilt and
 redeployed. Preserve existing state volumes and secrets during the upgrade.

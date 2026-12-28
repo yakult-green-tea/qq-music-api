@@ -27,7 +27,7 @@ const savedSession: AuthSession = {
   expiresAt: CONTRACT_NOW + 3600000,
 };
 
-describe('Folia persisted session contracts', () => {
+describe('downstream persisted session contracts', () => {
   it('opens an existing version-one sealed token without reissuing it', async () => {
     const token = fs
       .readFileSync(path.join(__dirname, 'fixtures/contracts/sealed-auth-v1.txt'), 'utf8')

@@ -2371,8 +2371,8 @@ describe('QR login failure classification', () => {
   const fieldOf = (result: unknown, field: string): unknown =>
     (result as Record<string, unknown> | undefined)?.[field];
 
-  /** Folia 判断「二维码自然过期」的条件（只看这四个字段），用来确认新字段不影响它。 */
-  const isFoliaNaturalExpiry = (result: Record<string, unknown>): boolean =>
+  /** 下游判断「二维码自然过期」的条件（只看这四个字段），用来确认新字段不影响它。 */
+  const isDownstreamNaturalExpiry = (result: Record<string, unknown>): boolean =>
     result.failureReason === 'qr-timeout' ||
     ['failureStage', 'failureReason', 'upstreamCode', 'retryAfterMs'].every(
       (field) => result[field] === undefined,
@@ -2394,7 +2394,7 @@ describe('QR login failure classification', () => {
       upstreamErrorKey: 'auth.device-limit',
       failureHint: { key: 'login.device-limit', message: expect.any(String) },
     });
-    expect(isFoliaNaturalExpiry(result as unknown as Record<string, unknown>)).toBe(false);
+    expect(isDownstreamNaturalExpiry(result as unknown as Record<string, unknown>)).toBe(false);
   });
 
   it('20279 只是这次扫码失败：已经登录的会话照常可用，不会变成 401', async () => {

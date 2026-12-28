@@ -48,7 +48,7 @@ describe.each(CATALOG_RUNTIMES)('GET /getAlbumInfo with a stubbed upstream (%s)'
     expect(upstream.calls).toEqual([albumCall('fixture-album')]);
   });
 
-  // Folia reads `response.code` here, so an upstream rejection stays inside an HTTP 200 body.
+  // The client reads `response.code` here, so an upstream rejection stays inside an HTTP 200 body.
   it('keeps an upstream rejection inside a 200 body', async () => {
     const rejected = { code: -1, data: {} };
     upstream.respond(rejected);

@@ -91,9 +91,9 @@ import {
   createContractUpstream as makeUpstream,
 } from './helpers/contractUpstream';
 
-// Folia 登录重构后的读法：800 的 message 文字、liked-songs 的 songs／total／more 都成了契约。
+// 下游登录重构后的读法：800 的 message 文字、liked-songs 的 songs／total／more 都成了契约。
 // 这里只锁现在的行为，两个宿主跑同一份案例。
-describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契约：%s', (runtime) => {
+describe.each(['node', 'serverless'] as const)('下游登录重构依赖的契约：%s', (runtime) => {
   let token: string;
   let originalTransport: ReturnType<typeof getLegacyHttpTransport>;
 
@@ -187,9 +187,9 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
       });
     });
 
-    // 自然过期（不认识的 key、过了 180 秒）只有 code 和 message，由 folia.http-contracts 守护。
+    // 自然过期（不认识的 key、过了 180 秒）只有 code 和 message，由 downstream.http-contracts 守护。
 
-    // 扫过码但换不到凭证、上游也没给码：Folia 只能靠 message 判成「换凭证失败」。
+    // 扫过码但换不到凭证、上游也没给码：下游只能靠 message 判成「换凭证失败」。
     it('换凭证缺登录凭据时回 QR login failed，带退避、不带上游码', async () => {
       const path = await startQr();
       await mockUpstream.observe({ type: 'cookies', payload: { cookies: {} } });
@@ -204,7 +204,7 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
       });
     });
 
-    // 上游给了码（这里不是 20279）：Folia 判成「稍后再试」。
+    // 上游给了码（这里不是 20279）：下游判成「稍后再试」。
     it('换凭证被上游拒绝时回 QR login failed 和上游码', async () => {
       mockUpstream.state.loginCode = 50006;
       mockUpstream.state.credentialCode = 1000;
@@ -230,20 +230,20 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
   });
 
   describe('/user/liked-songs', () => {
-    const FOLIA_COUNT_PATH = '/user/liked-songs?limit=100&offset=0';
+    const DOWNSTREAM_COUNT_PATH = '/user/liked-songs?limit=100&offset=0';
 
-    const expectFoliaShape = (body: Record<string, any>) => {
+    const expectDownstreamShape = (body: Record<string, any>) => {
       expect(Array.isArray(body.songs)).toBe(true);
       if (body.total !== undefined) expect(Number.isSafeInteger(body.total)).toBe(true);
       expect(typeof body.more).toBe('boolean');
     };
 
-    // Folia 回到窗口、进首页都会问这一页拿 total。
-    it('Folia 数数用的那页：从 0 读 100 首，回 songs、total、more', async () => {
-      const result = await call(FOLIA_COUNT_PATH, true);
+    // 下游回到窗口、进首页都会问这一页拿 total。
+    it('下游数数用的那页：从 0 读 100 首，回 songs、total、more', async () => {
+      const result = await call(DOWNSTREAM_COUNT_PATH, true);
       expect(result.status).toBe(200);
       expect(result.body).toEqual({ code: 200, songs: CONTRACT_SONGS, total: 3, more: false });
-      expectFoliaShape(result.body);
+      expectDownstreamShape(result.body);
       expect(mockUpstream.calls).toContainEqual(
         expect.objectContaining({
           method: 'CgiGetDiss',
@@ -259,10 +259,10 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
       { label: '整个 data 是空的', data: {}, total: 0 },
     ])('$label 时 songs 仍是数组', async ({ data, total }) => {
       mockLikedData = data;
-      const result = await call(FOLIA_COUNT_PATH, true);
+      const result = await call(DOWNSTREAM_COUNT_PATH, true);
       expect(result.status).toBe(200);
       expect(result.body).toEqual({ code: 200, songs: [], total, more: false });
-      expectFoliaShape(result.body);
+      expectDownstreamShape(result.body);
     });
 
     it.each([
@@ -284,7 +284,7 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
       },
     ])('$label：total 是安全整数，more 是布尔值', async ({ data, total, more }) => {
       mockLikedData = { songlist: CONTRACT_SONGS.slice(0, 2), ...data };
-      const result = await call(FOLIA_COUNT_PATH, true);
+      const result = await call(DOWNSTREAM_COUNT_PATH, true);
       expect(result.status).toBe(200);
       expect(result.body).toEqual({
         code: 200,
@@ -292,11 +292,11 @@ describe.each(['node', 'serverless'] as const)('Folia 登录重构依赖的契�
         total,
         more,
       });
-      expectFoliaShape(result.body);
+      expectDownstreamShape(result.body);
     });
 
     it('没有会话时照旧 401，不出网', async () => {
-      const result = await call(FOLIA_COUNT_PATH);
+      const result = await call(DOWNSTREAM_COUNT_PATH);
       expect(result).toEqual({ status: 401, body: { code: 401, message: 'Login required' } });
       expect(mockUpstream.calls).toEqual([]);
     });

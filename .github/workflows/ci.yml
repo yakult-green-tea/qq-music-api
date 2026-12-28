@@ -47,7 +47,7 @@ jobs:
       - name: Verify npm package contents
         run: npm pack --dry-run
 
-  # 和 verify 一样的步骤，用 Folia 的 Electron 与 Docker 实际在用的 Node 24 再跑一次。
+  # 和 verify 一样的步骤，用下游的 Electron 与 Docker 实际在用的 Node 24 再跑一次。
   # verify 的名字是 main 保护规则要求的检查，不改。
   verify-node24:
     runs-on: ubuntu-latest

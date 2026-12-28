@@ -21,9 +21,6 @@ test-results/
 .claude/
 .skills/
 
-# Folia 接入清单只留在本地开发文档，不入库
-/docs/folia-integration.md
-
 # wrangler dev / vercel dev 本机试跑时生成的目录，不是正式的部署配置，不进仓库
 .gate-probe/
 .vercel/

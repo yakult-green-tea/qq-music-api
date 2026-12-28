@@ -28,7 +28,7 @@ export const qualityFileRestriction = (
   };
 };
 
-/** quality=best 依次尝试的音质，和 Folia 的回退顺序一致。 */
+/** quality=best 依次尝试的音质，和下游的回退顺序一致。 */
 export const BEST_QUALITY_ORDER = ['flac', '320', '128'] as const;
 export type BestQuality = (typeof BEST_QUALITY_ORDER)[number];
 

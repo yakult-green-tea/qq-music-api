@@ -6,7 +6,7 @@ import { createSealedSessionResolver } from '../src/serverless/sealedResolver';
 import { logger } from '../src/util/logger';
 
 // The serverless entry, exercised through its Web-standard signature. Everything asserted here is
-// either a routing rule or one of the §5.3 compatibility invariants — the ones Folia depends on and
+// either a routing rule or one of the §5.3 compatibility invariants — the ones clients depend on and
 // that must read identically whether the request landed on Koa or on a Worker.
 
 const SECRET = 'a-deployment-secret';
@@ -140,7 +140,7 @@ describe('handleRequest', () => {
 
   describe('§5.3 compatibility invariants', () => {
     it('should answer /login/status with 200 and an empty data when not logged in', async () => {
-      // #3: never 401 here. Folia decides by whether `data.profile` exists.
+      // #3: never 401 here. The client decides by whether `data.profile` exists.
       const response = await call('/login/status');
 
       expect(response.status).toBe(200);

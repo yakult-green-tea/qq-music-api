@@ -125,7 +125,7 @@ describe('WeChat long poll budget', () => {
     });
   });
 
-  it('should keep Serverless at a 15 s check budget, under the 20 s Folia gives a login request', () => {
+  it('should keep Serverless at a 15 s check budget, under the 20 s a client gives a login request', () => {
     expect(CHECK_BUDGET_MS).toBe(15_000);
   });
 });

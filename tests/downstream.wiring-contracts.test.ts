@@ -1,4 +1,4 @@
-// 下游（Folia）按字符串分支的错误字段。它看新路由错误正文的 `kind` 判断「平台拒绝」还是「连不上」，
+// 下游按字符串分支的错误字段。它看新路由错误正文的 `kind` 判断「平台拒绝」还是「连不上」，
 // 看扫码失败的 `failureHint.key` 换成自己的文案。这些字符串一改名，下游就会把拒绝当成断线、
 // 或者文案对不上，所以单独固定下来；具体路由的回应形状由各自的路由测试守。
 
@@ -8,7 +8,7 @@ import { LOGIN_HINT_MESSAGES } from '../src/protocol/loginHints';
 const responseOf = (kind: QqErrorKind, retryAfterMs?: number) =>
   toNewRouteErrorResponse(new QqApiError(kind, retryAfterMs === undefined ? {} : { retryAfterMs }));
 
-describe('Folia error-field contracts', () => {
+describe('downstream error-field contracts', () => {
   it.each([
     'upstream-business',
     'upstream-gateway',

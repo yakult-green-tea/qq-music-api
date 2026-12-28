@@ -249,7 +249,7 @@ export interface QrChannelDriver {
  * Complete server-side login state behind the opaque `qqmusic_session` token.
  *
  * This type is exported only so an embedding host can persist it through the repository contract
- * below. It must never be returned by an HTTP endpoint or copied into renderer storage: in Folia,
+ * below. It must never be returned by an HTTP endpoint or copied into renderer storage: in Electron,
  * only the opaque `token` crosses into the renderer process.
  */
 export interface AuthSession {
