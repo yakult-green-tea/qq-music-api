@@ -16,15 +16,15 @@ let currentRepository: AuthSessionRepository | undefined;
  * restored encrypted sessions without exposing credentials through the HTTP surface.
  */
 export const configureAuthSessionRepository = (repository: AuthSessionRepository): void => {
-  if (currentRepository === repository) return;
+  const previous = currentRepository;
   claimRepository(repository, repositoryOwner);
   try {
     qrLoginService.configureAuthSessionRepository(repository);
   } catch (error) {
-    releaseRepository(repository, repositoryOwner);
+    if (previous !== repository) releaseRepository(repository, repositoryOwner);
     throw error;
   }
-  if (currentRepository) releaseRepository(currentRepository, repositoryOwner);
+  if (previous && previous !== repository) releaseRepository(previous, repositoryOwner);
   currentRepository = repository;
 };
 

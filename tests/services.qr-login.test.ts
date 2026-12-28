@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import request from 'supertest';
+import { createApp } from '../src/node/createApp';
 import {
   createAndroidDevice,
   createMemoryDeviceContextRepository,
@@ -2835,8 +2837,6 @@ describe('关闭时建码的 HTTP 回应', () => {
     };
     const harness = createProtocolHarness({ mqttConnect: connect });
     const key = await harness.service.createSession();
-    const { createApp } = await import('../src/node/createApp');
-    const request = (await import('supertest')).default;
     const response = request(createApp({ service: harness.service }).callback())
       .get(`/login/qr/create?key=${key}`)
       .then((result) => result);
