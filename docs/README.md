@@ -96,6 +96,8 @@ npm run run:images
 
 未设置密钥时，会话仅保存在内存，重启后需要重新扫码。
 
+自己写启动命令时请加上 `--init`（Compose 用 `init: true`），否则 `docker stop` 要等到超时才会强制结束容器。
+
 镜像基于 Node.js 24 构建，构建命令不会自动上传镜像。
 
 ### Serverless 接入
