@@ -113,3 +113,18 @@ test('CONNACK 返回后、订阅前关闭，不发送订阅', async () => {
   await expect(f.listener.done).rejects.toMatchObject({ name: 'MqttListenerClosedError' });
   expect(f.sent).toEqual([0x10]);
 });
+
+test.each([
+  ['网络错误', 'MQTT WebSocket error'],
+  ['对方断开', 'MQTT WebSocket closed'],
+])('等待 CONNACK 时先发生%s，随后取消不会盖掉原因', async (kind, message) => {
+  const f = fixture();
+  f.resolve();
+  await tick();
+  if (kind === '网络错误') f.handlers.error(new Error('fixture'));
+  else f.handlers.close();
+  f.listener.close();
+  await expect(f.listener.ready).rejects.toThrow(message);
+  await expect(f.listener.done).rejects.toThrow(message);
+  expect(f.sent).toEqual([0x10]);
+});

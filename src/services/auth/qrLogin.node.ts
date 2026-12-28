@@ -18,14 +18,13 @@ let currentRepository: AuthSessionRepository | undefined;
 export const configureAuthSessionRepository = (repository: AuthSessionRepository): void => {
   const previous = currentRepository;
   claimRepository(repository, repositoryOwner);
+  currentRepository = repository;
   try {
     qrLoginService.configureAuthSessionRepository(repository);
-  } catch (error) {
-    if (previous !== repository) releaseRepository(repository, repositoryOwner);
-    throw error;
+  } finally {
+    // 读取失败时登录服务也已经换到新仓库，占用记录跟着它走。
+    if (previous && previous !== currentRepository) releaseRepository(previous, repositoryOwner);
   }
-  if (previous && previous !== repository) releaseRepository(previous, repositoryOwner);
-  currentRepository = repository;
 };
 
 export default qrLoginService;

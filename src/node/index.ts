@@ -83,9 +83,12 @@ export const startQQMusicApi = async (
       cleaned = true;
       service.closeQrSessions();
       stopWatching();
-      if (repository) releaseRepository(repository, owner);
     };
-    server.once('close', cleanup);
+    // 宿主可能在保存会话的途中关闭；等服务器关完才释放仓库，新实例不会读到还没撤销的登录。
+    server.once('close', () => {
+      cleanup();
+      if (repository) releaseRepository(repository, owner);
+    });
     let closing: Promise<void> | undefined;
     const close = () => {
       closing ??= new Promise<void>((resolve) => {

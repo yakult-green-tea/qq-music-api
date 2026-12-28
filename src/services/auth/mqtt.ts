@@ -253,7 +253,9 @@ export const toBuffer = (value: unknown): Buffer => {
  * through `fetch()` can deliver its first frame before the caller ever sees the socket object.
  * Building the queue first and passing its handlers in is what removes that race.
  */
-export const createPacketQueue = (): { queue: PacketQueue; handlers: MqttSocketHandlers } => {
+export const createPacketQueue = (
+  closedByListener: () => boolean = () => false,
+): { queue: PacketQueue; handlers: MqttSocketHandlers } => {
   let buffered: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   const packets: Buffer[] = [];
   const waiters: Array<{ resolve: (packet: Buffer) => void; reject: (error: Error) => void }> = [];
@@ -274,7 +276,10 @@ export const createPacketQueue = (): { queue: PacketQueue; handlers: MqttSocketH
       settle();
     },
     close: () => {
-      terminalError = new Error('MQTT WebSocket closed');
+      // 取消只解释它自己造成的断开，不盖掉先发生的错误。
+      terminalError = closedByListener()
+        ? (terminalError ?? new MqttListenerClosedError())
+        : new Error('MQTT WebSocket closed');
       settle();
     },
   };
@@ -361,7 +366,8 @@ export const connectMqtt = async (
   let path = MQTT_INITIAL_PATH;
   for (let redirects = 0; redirects <= 3; redirects += 1) {
     if (isClosed()) throw new MqttListenerClosedError();
-    const { queue, handlers } = createPacketQueue();
+    let waitingConnack = true;
+    const { queue, handlers } = createPacketQueue(() => waitingConnack && isClosed());
     const socket = await connect(`wss://${MQTT_HOST}${path}`, 'mqtt', handlers);
     if (isClosed()) {
       socket.close();
@@ -369,14 +375,8 @@ export const connectMqtt = async (
     }
     onSocket(socket);
     socket.send(buildConnectPacket(`${Date.now()}${randomDigits(4)}`, qrcodeId));
-    let packet: Buffer;
-    try {
-      packet = await queue.next(20000);
-    } catch (error) {
-      if (isClosed()) throw new MqttListenerClosedError();
-      throw error;
-    }
-    const connack = parseConnack(packet);
+    const connack = parseConnack(await queue.next(20000));
+    waitingConnack = false;
     if (isClosed()) {
       socket.close();
       throw new MqttListenerClosedError();
