@@ -1,4 +1,4 @@
-## 未发布
+## [3.4.0](https://github.com/yakult-green-tea/qq-music-api/compare/v3.3.9...v3.4.0) (2026-12-28)
 
 ### 新功能
 
@@ -9,6 +9,10 @@
 - 创建二维码途中取消时，不再留下后台连接。
 - 修复音乐偏好超过 30 天后无法读取和修改的问题。
 - 修复 Serverless 的部分旧接口遇到上游 HTTP 失败时没有报错的问题。自行部署 Serverless 的用户请注意：以前收到 `200` 和空内容的情况现在会返回 `500`，请按失败处理。
+
+### 内部调整
+
+- 整理了包内部的文件位置，公开入口和[兼容政策](./docs/compatibility.md)里列出的保留路径都不变。如果直接引用了其他 `dist` 内部文件，升级前请检查路径。
 
 ## [3.3.9](https://github.com/yakult-green-tea/qq-music-api/compare/v3.3.8...v3.3.9) (2026-11-24)
 
